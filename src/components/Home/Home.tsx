@@ -13,6 +13,7 @@ interface HomeProps {
     onViewHistory: () => void;
     onManageOpponents: () => void;
     onViewPlayerStats: () => void;
+    onOpenPersonal: () => void;
     onResumeGame?: () => void;
     onOpenSettings: () => void;
     isFullScreen: boolean;
@@ -22,7 +23,7 @@ interface HomeProps {
     isFullScreenSupported: boolean;
 }
 
-export function Home({ onStartGame, onManageTeams, onViewHistory, onManageOpponents, onViewPlayerStats, onResumeGame, onOpenSettings, isFullScreen, onToggleFullScreen, isFullScreenSupported }: HomeProps) {
+export function Home({ onStartGame, onManageTeams, onViewHistory, onManageOpponents, onViewPlayerStats, onOpenPersonal, onResumeGame, onOpenSettings, isFullScreen, onToggleFullScreen, isFullScreenSupported }: HomeProps) {
     // 描画のたびに読み直す。
     //
     // アプリ設定はホームの上にモーダルで開くため、バックアップを取り込んでも
@@ -127,6 +128,12 @@ export function Home({ onStartGame, onManageTeams, onViewHistory, onManageOppone
                             <span className="menu-icon">📊</span>
                             <span className="menu-label">選手スタッツ分析</span>
                             <span className="menu-description">選手の成長を可視化</span>
+                        </button>
+
+                        <button className="home-menu-item" onClick={onOpenPersonal}>
+                            <span className="menu-icon">👦</span>
+                            <span className="menu-label">パーソナル</span>
+                            <span className="menu-description">わが子だけを記録</span>
                         </button>
                     </div>
                 )}

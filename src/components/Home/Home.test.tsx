@@ -12,6 +12,7 @@ function renderHome() {
             onViewHistory={vi.fn()}
             onManageOpponents={vi.fn()}
             onViewPlayerStats={vi.fn()}
+            onOpenPersonal={vi.fn()}
             onOpenSettings={vi.fn()}
             isFullScreen={false}
             onToggleFullScreen={vi.fn()}

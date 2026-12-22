@@ -1,0 +1,180 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import { Personal } from './Personal';
+import { PERSONAL_KEY, type PersonalData } from '../../utils/personalStorage';
+
+const stamp = '2026-01-01T00:00:00.000Z';
+const mkTeam = (id: string, name: string, players: { n: number; name: string }[]) => ({
+    id, name, coachName: '', assistantCoachName: '',
+    players: players.map(p => ({ number: p.n, name: p.name, isCaptain: false })),
+    createdAt: stamp, updatedAt: stamp,
+});
+
+function seedTeams(...teams: ReturnType<typeof mkTeam>[]) {
+    localStorage.setItem('minibasket-my-teams', JSON.stringify(teams));
+}
+function seedPersonal(data: PersonalData) {
+    localStorage.setItem(PERSONAL_KEY, JSON.stringify(data));
+}
+const saved = (): PersonalData => JSON.parse(localStorage.getItem(PERSONAL_KEY)!);
+
+const record = (childId: string) => ({
+    gameId: `g-${childId}`, date: '2026-06-01', opponent: 'X', result: 'win' as const,
+    teamScore: 10, opponentScore: 5, quartersPlayed: 1, fouls: 0, fouledOut: false,
+    childId, kind: 'practice' as const, source: 'personal' as const,
+    stats: {} as never,
+});
+
+function openChildren() {
+    render(<Personal onBack={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /子どもの管理/ }));
+}
+
+beforeEach(() => localStorage.clear());
+afterEach(cleanup);
+
+describe('ChildManager', () => {
+    it('子どもがいないときは、子どもの追加へ案内する', () => {
+        seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }]));
+        openChildren();
+        expect(screen.getByText(/まだ子どもが登録されていません/)).toBeTruthy();
+        expect(screen.getByRole('button', { name: /子どもを追加/ })).toBeTruthy();
+    });
+
+    it('マイチームの名簿から追加できる', () => {
+        seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }, { n: 5, name: '鈴木花子' }]));
+        openChildren();
+        fireEvent.click(screen.getByRole('button', { name: /子どもを追加/ }));
+        fireEvent.click(screen.getByRole('button', { name: /山田太郎/ }));
+        const data = saved();
+        expect(data.children).toHaveLength(1);
+        expect(data.children[0]).toMatchObject({
+            name: '山田太郎', number: 4,
+            links: [{ teamId: 't1', cardKey: null, rosterName: '山田太郎', rosterNumber: 4 }],
+        });
+        // 追加後は一覧に戻って名前が見える
+        expect(screen.getAllByText(/山田太郎/).length).toBeGreaterThan(0);
+        expect(screen.getByRole('button', { name: /外す/ })).toBeTruthy();
+    });
+
+    it('6人目は追加できず、理由が出る', () => {
+        const players = Array.from({ length: 6 }, (_, i) => ({ n: i + 1, name: `選手${i + 1}` }));
+        seedTeams(mkTeam('t1', 'レッド', players));
+        seedPersonal({
+            children: players.slice(0, 5).map((p, i) => ({
+                id: `c${i}`, name: p.name, number: p.n,
+                links: [{ teamId: 't1', cardKey: null, rosterName: p.name, rosterNumber: p.n }],
+            })),
+            records: [],
+        });
+        openChildren();
+        const add = screen.getByRole('button', { name: /子どもを追加/ }) as HTMLButtonElement;
+        expect(add.disabled).toBe(true);
+        expect(screen.getByText(/5人まで/)).toBeTruthy();
+        fireEvent.click(add);
+        expect(saved().children).toHaveLength(5);
+    });
+
+    it('外すときに「記録は残す」を選ぶと、記録が残る', () => {
+        seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }]));
+        seedPersonal({
+            children: [{ id: 'c1', name: '山田太郎', number: 4, links: [{ teamId: 't1', cardKey: null, rosterName: '山田太郎', rosterNumber: 4 }] }],
+            records: [record('c1')],
+        });
+        openChildren();
+        fireEvent.click(screen.getByRole('button', { name: /外す/ }));
+        fireEvent.click(screen.getByRole('button', { name: '記録は残す' }));
+        const data = saved();
+        expect(data.children).toHaveLength(0);
+        expect(data.records).toHaveLength(1);
+    });
+
+    it('外すときに「記録も消す」を選ぶと、その子の記録だけ消える', () => {
+        seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }]));
+        seedPersonal({
+            children: [
+                { id: 'c1', name: '山田太郎', number: 4, links: [{ teamId: 't1', cardKey: null, rosterName: '山田太郎', rosterNumber: 4 }] },
+                { id: 'c2', name: '弟', number: 9, links: [] },
+            ],
+            records: [record('c1'), record('c2')],
+        });
+        openChildren();
+        fireEvent.click(screen.getAllByRole('button', { name: /外す/ })[0]);
+        fireEvent.click(screen.getByRole('button', { name: '記録も消す' }));
+        const data = saved();
+        expect(data.children.map(c => c.id)).toEqual(['c2']);
+        expect(data.records.map(r => r.childId)).toEqual(['c2']);
+    });
+
+    it('外す確認でキャンセルすると何も変わらない', () => {
+        seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }]));
+        seedPersonal({
+            children: [{ id: 'c1', name: '山田太郎', number: 4, links: [] }],
+            records: [record('c1')],
+        });
+        openChildren();
+        fireEvent.click(screen.getByRole('button', { name: /外す/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'キャンセル' }));
+        expect(saved().children).toHaveLength(1);
+        expect(saved().records).toHaveLength(1);
+    });
+
+    it('つながりが broken の子どもに案内が出て、選び直せる', () => {
+        seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }, { n: 7, name: '山田次郎' }]));
+        seedPersonal({
+            children: [{ id: 'c1', name: '山田太郎', number: 4, links: [{ teamId: 't1', cardKey: 'gone-key', rosterName: '山田太郎', rosterNumber: 4 }] }],
+            records: [],
+        });
+        openChildren();
+        expect(screen.getByText('チームの選手とのつながりが切れました')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: /選び直す/ }));
+        fireEvent.click(screen.getByRole('button', { name: /山田次郎/ }));
+        const links = saved().children[0].links;
+        expect(links).toHaveLength(1);
+        expect(links[0]).toMatchObject({ teamId: 't1', cardKey: null, rosterName: '山田次郎', rosterNumber: 7 });
+        expect(screen.queryByText('チームの選手とのつながりが切れました')).toBeNull();
+    });
+
+    it('別のチームの選手は、「〇〇に追加」を選んだときだけ同じ子として足す', () => {
+        seedTeams(
+            mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }]),
+            mkTeam('t2', 'ブルー', [{ n: 8, name: '山田太郎' }]),
+        );
+        seedPersonal({
+            children: [{ id: 'c1', name: '山田太郎', number: 4, links: [{ teamId: 't1', cardKey: null, rosterName: '山田太郎', rosterNumber: 4 }] }],
+            records: [],
+        });
+        openChildren();
+        fireEvent.click(screen.getByRole('button', { name: /別のチームの選手を追加/ }));
+        fireEvent.click(screen.getByRole('button', { name: /ブルー/ }));
+        fireEvent.click(screen.getByRole('button', { name: /山田太郎/ }));
+        const data = saved();
+        expect(data.children).toHaveLength(1);
+        expect(data.children[0].links.map(l => l.teamId)).toEqual(['t1', 't2']);
+    });
+
+    it('新規追加では、別チームの同名の選手は別の子として足される', () => {
+        seedTeams(
+            mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }]),
+            mkTeam('t2', 'ブルー', [{ n: 8, name: '山田太郎' }]),
+        );
+        seedPersonal({
+            children: [{ id: 'c1', name: '山田太郎', number: 4, links: [{ teamId: 't1', cardKey: null, rosterName: '山田太郎', rosterNumber: 4 }] }],
+            records: [],
+        });
+        openChildren();
+        fireEvent.click(screen.getByRole('button', { name: /子どもを追加/ }));
+        fireEvent.click(screen.getByRole('button', { name: /ブルー/ }));
+        const picker = screen.getByRole('button', { name: /山田太郎/ });
+        fireEvent.click(picker);
+        expect(saved().children).toHaveLength(2);
+    });
+
+    it('マイチームが無いときは理由を出す', () => {
+        openChildren();
+        expect(screen.getByText(/マイチームを登録/)).toBeTruthy();
+        const add = screen.queryByRole('button', { name: /子どもを追加/ }) as HTMLButtonElement | null;
+        if (add) expect(add.disabled).toBe(true);
+        expect(within(document.body).queryByRole('dialog')).toBeNull();
+    });
+});

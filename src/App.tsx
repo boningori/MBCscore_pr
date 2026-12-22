@@ -22,6 +22,7 @@ import { GameSetup, type GameSetupDraft } from './components/GameSetup';
 import { History } from './components/History';
 import { OpponentManager } from './components/OpponentManager';
 import { PlayerStatsAnalysis } from './components/PlayerStatsAnalysis';
+import { Personal } from './components/Personal';
 import { Scoreboard } from './components/Scoreboard';
 import { ActionButtons } from './components/ActionButtons';
 import { ActionHistory } from './components/ActionHistory';
@@ -1210,6 +1211,7 @@ function AppContent({ screen, setScreen }: AppContentProps) {
           onViewHistory={() => setScreen('history')}
           onManageOpponents={() => setScreen('opponentManager')}
           onViewPlayerStats={() => setScreen('playerStats')}
+          onOpenPersonal={() => setScreen('personal')}
           onResumeGame={handleResumeGame}
           onOpenSettings={() => setShowAppSettings(true)}
           isFullScreen={isFullScreen}
@@ -1287,6 +1289,11 @@ function AppContent({ screen, setScreen }: AppContentProps) {
   // 選手スタッツ分析画面
   if (screen === 'playerStats') {
     return <PlayerStatsAnalysis onBack={handleBackToHome} />;
+  }
+
+  // パーソナル（わが子だけの記録）。試合系ではないので GAME_SCREENS には入れない
+  if (screen === 'personal') {
+    return <Personal onBack={handleBackToHome} />;
   }
 
   // スコアシート画面

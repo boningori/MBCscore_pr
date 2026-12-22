@@ -14,7 +14,7 @@ beforeEach(() => localStorage.clear());
 
 const props = {
     onStartGame: vi.fn(), onManageTeams: vi.fn(), onViewHistory: vi.fn(),
-    onManageOpponents: vi.fn(), onViewPlayerStats: vi.fn(), onResumeGame: vi.fn(),
+    onManageOpponents: vi.fn(), onViewPlayerStats: vi.fn(), onOpenPersonal: vi.fn(), onResumeGame: vi.fn(),
     onOpenSettings: vi.fn(), isFullScreen: false, onToggleFullScreen: vi.fn(),
     isFullScreenSupported: true,
 };

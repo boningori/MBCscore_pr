@@ -32,6 +32,7 @@ function renderHome(onResumeGame = vi.fn()) {
             onViewHistory={vi.fn()}
             onManageOpponents={vi.fn()}
             onViewPlayerStats={vi.fn()}
+            onOpenPersonal={vi.fn()}
             onResumeGame={onResumeGame}
             onOpenSettings={vi.fn()}
             isFullScreen={false}

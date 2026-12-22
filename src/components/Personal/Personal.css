@@ -1,0 +1,66 @@
+.personal-container {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+    min-height: 100vh;
+    min-height: var(--app-vh, 100vh);
+    padding: var(--spacing-lg);
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.personal-container .personal-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.personal-container .personal-header h1 {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.personal-container .personal-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* 情報の表示は素の文字。角丸の面はボタンだけに使う */
+.personal-container .personal-text {
+    margin: 0;
+    line-height: 1.6;
+}
+
+.personal-container .personal-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color, rgba(128, 128, 128, 0.3));
+}
+
+.personal-container .personal-child-name {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.personal-container .personal-warn {
+    margin: 0;
+    color: var(--danger, #d33);
+    font-weight: 600;
+}
+
+.personal-container .personal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.personal-container .personal-picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}

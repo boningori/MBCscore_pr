@@ -10,7 +10,8 @@ export type AppScreen =
     | 'quarterLineup'
     | 'history'
     | 'scoresheet'
-    | 'playerStats';
+    | 'playerStats'
+    | 'personal';
 
 // 試合が進行中の画面。次の2つが同じ集合を見る必要がある。
 //   - 戻る/進むでの復元ガード（useScreenHistorySync）

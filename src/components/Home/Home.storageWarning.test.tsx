@@ -33,6 +33,7 @@ function renderHome() {
             onViewHistory={noop}
             onManageOpponents={noop}
             onViewPlayerStats={noop}
+            onOpenPersonal={noop}
             onOpenSettings={noop}
             isFullScreen={false}
             onToggleFullScreen={noop}
