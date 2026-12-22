@@ -14,6 +14,8 @@ import {
 import { refreshCardKeys } from '../../utils/personalImport';
 import { useBackHandler } from '../../hooks/useBackHandler';
 import { ChildManager } from './ChildManager';
+import { PersonalRecorder } from './PersonalRecorder';
+import { PERSONAL_NOTICE } from './personalNotice';
 import './Personal.css';
 
 export type PersonalView = 'home' | 'children' | 'record' | 'import';
@@ -55,12 +57,24 @@ export function Personal({ onBack }: PersonalProps) {
         );
     }
 
-    if (view === 'record' || view === 'import') {
+    if (view === 'record') {
         return (
             <main className="personal-container">
                 <div className="personal-header">
                     <button className="btn btn-secondary" onClick={toHome}>← 戻る</button>
-                    <h1>{view === 'record' ? '記録を始める' : 'チームの試合から取り込む'}</h1>
+                    <h1>記録を始める</h1>
+                </div>
+                <PersonalRecorder onDone={toHome} />
+            </main>
+        );
+    }
+
+    if (view === 'import') {
+        return (
+            <main className="personal-container">
+                <div className="personal-header">
+                    <button className="btn btn-secondary" onClick={toHome}>← 戻る</button>
+                    <h1>チームの試合から取り込む</h1>
                 </div>
                 <p className="personal-text">準備中です</p>
             </main>
@@ -85,7 +99,7 @@ export function Personal({ onBack }: PersonalProps) {
                 </button>
             </div>
             <p className="personal-text text-muted">
-                パーソナルで記録した試合は、チーム全体の解析には反映されません
+                {PERSONAL_NOTICE}
             </p>
         </main>
     );
