@@ -21,12 +21,6 @@
     font-weight: 700;
 }
 
-.personal-container .personal-menu {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
 /* 情報の表示は素の文字。角丸の面はボタンだけに使う */
 .personal-container .personal-text {
     margin: 0;
@@ -223,4 +217,123 @@
     height: 22px;
     margin: 0;
     flex: none;
+}
+
+/* ---- スマホ向け（パーソナルはスマホで使う前提） ---- */
+
+/* iPhone は 16px 未満の入力欄を押すと画面を拡大する。拡大させないよう 16px にそろえる */
+.personal-container .personal-field input[type="text"],
+.personal-container .personal-field input[type="date"],
+.personal-container .personal-field input[type="number"] {
+    font-size: 16px;
+}
+
+/* 幅いっぱいの主ボタン（記録を始める・取り込む・保存する） */
+.personal-container .personal-wide {
+    width: 100%;
+}
+
+.personal-container .personal-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.personal-container .personal-stack > .btn {
+    width: 100%;
+    min-height: 48px;
+}
+
+/* ホームの入口: 同じ大きさのボタンを2列の格子に並べる */
+.personal-container .personal-menu {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.personal-container .personal-menu-btn {
+    min-height: 60px;
+    padding: 8px 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+    flex-wrap: wrap;
+    align-content: center;
+}
+
+.personal-container .personal-menu-wide {
+    grid-column: 1 / -1;
+    font-size: 1.05rem;
+}
+
+/* 中で折り返させない言葉のまとまり */
+.personal-container .personal-nobr {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+/* 記録中の集計。情報なので素の表（面を付けない） */
+.personal-container .personal-tally {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.personal-container .personal-tally th,
+.personal-container .personal-tally td {
+    padding: 6px 2px;
+    text-align: center;
+    border-bottom: 1px solid var(--border-color, rgba(128, 128, 128, 0.3));
+}
+
+.personal-container .personal-tally thead th {
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 0.75rem;
+}
+
+.personal-container .personal-tally th[scope="row"] {
+    text-align: left;
+    font-weight: 600;
+    word-break: keep-all;
+}
+
+.personal-container .personal-tally td {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+/* 記録中の操作欄。画面の下に貼りつけ、記録ボタンの下まで送らずに押せるようにする */
+.personal-container .personal-record-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 calc(-1 * var(--spacing-lg));
+    padding: var(--spacing-sm) var(--spacing-lg) calc(var(--spacing-sm) + env(safe-area-inset-bottom, 0px));
+    background: var(--bg-primary);
+    border-top: 1px solid var(--border-color, rgba(128, 128, 128, 0.3));
+}
+
+.personal-container .personal-bar-prompt {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.personal-container .personal-bar-buttons {
+    display: flex;
+    gap: var(--spacing-sm);
+}
+
+.personal-container .personal-bar-buttons > .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 48px;
+    padding-left: 4px;
+    padding-right: 4px;
+    white-space: normal;
 }

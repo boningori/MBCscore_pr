@@ -25,8 +25,8 @@ describe('Personal: 入口', () => {
         expect(screen.getByRole('heading', { name: /パーソナル/ })).toBeTruthy();
         expect(screen.getByText('パーソナルで記録した試合は、チーム全体の解析には反映されません')).toBeTruthy();
         expect(screen.getByRole('button', { name: /記録を始める/ })).toBeTruthy();
-        expect(screen.getByRole('button', { name: /チームの試合から取り込む/ })).toBeTruthy();
-        expect(screen.getByRole('button', { name: /子どもの管理/ })).toBeTruthy();
+        expect(screen.getByRole('button', { name: /過去の試合結果から取り込む/ })).toBeTruthy();
+        expect(screen.getByRole('button', { name: /選手の登録/ })).toBeTruthy();
     });
 
     it('開いただけでは保存領域を作らない', () => {
@@ -61,8 +61,8 @@ describe('Personal: 入口', () => {
     it('サブビューで端末の戻る操作をすると、パーソナルのホームへ戻る', () => {
         const onBack = vi.fn();
         render(<Personal onBack={onBack} />);
-        fireEvent.click(screen.getByRole('button', { name: /子どもの管理/ }));
-        expect(screen.getByRole('heading', { name: /子どもの管理/ })).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: /選手の登録/ }));
+        expect(screen.getByRole('heading', { name: /選手の登録/ })).toBeTruthy();
 
         act(() => { closeTopModal(); });
 
@@ -74,7 +74,7 @@ describe('Personal: 入口', () => {
         render(<Personal onBack={vi.fn()} />);
         fireEvent.click(screen.getByRole('button', { name: /記録を始める/ }));
         fireEvent.click(screen.getByRole('button', { name: /戻る/ }));
-        fireEvent.click(screen.getByRole('button', { name: /チームの試合から取り込む/ }));
+        fireEvent.click(screen.getByRole('button', { name: /過去の試合結果から取り込む/ }));
         fireEvent.click(screen.getByRole('button', { name: /戻る/ }));
         expect(screen.getByRole('button', { name: /記録を始める/ })).toBeTruthy();
     });
@@ -123,12 +123,12 @@ describe('Personal: 保存の食い違い', () => {
     const stored = () => JSON.parse(localStorage.getItem(PERSONAL_KEY)!);
 
     const addChild = () => {
-        fireEvent.click(screen.getByRole('button', { name: /子どもの管理/ }));
-        fireEvent.click(screen.getByRole('button', { name: '子どもを追加' }));
+        fireEvent.click(screen.getByRole('button', { name: /選手の登録/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'マイチームの選手から登録' }));
         fireEvent.click(screen.getByRole('button', { name: /鈴木花子/ }));
     };
 
-    it('ホームで削除した記録が、子どもの管理の保存で戻らない', () => {
+    it('ホームで削除した記録が、選手の登録の保存で戻らない', () => {
         localStorage.setItem(PERSONAL_KEY, JSON.stringify({ children: [child], records: [mk('g1', '消す相手'), mk('g2', '残す相手')] }));
         render(<Personal onBack={vi.fn()} />);
         fireEvent.click(screen.getByRole('button', { name: /消す相手.*削除/ }));
@@ -138,7 +138,7 @@ describe('Personal: 保存の食い違い', () => {
         expect(stored().records.map((r: { gameId: string }) => r.gameId)).toEqual(['g2']);
     });
 
-    it('マウント後に別画面が保存した記録が、子どもの管理の保存で消えない', () => {
+    it('マウント後に別画面が保存した記録が、選手の登録の保存で消えない', () => {
         localStorage.setItem(PERSONAL_KEY, JSON.stringify({ children: [child], records: [] }));
         render(<Personal onBack={vi.fn()} />);
         fireEvent.click(screen.getByRole('button', { name: /記録を始める/ }));
@@ -173,19 +173,19 @@ describe('Personal: 外した子の記録', () => {
         localStorage.setItem(PERSONAL_KEY, JSON.stringify({ children: [child], records: [rec] }));
         render(<Personal onBack={vi.fn()} />);
         expect(screen.getByText(/残る相手/)).toBeTruthy();
-        fireEvent.click(screen.getByRole('button', { name: /子どもの管理/ }));
+        fireEvent.click(screen.getByRole('button', { name: /選手の登録/ }));
         fireEvent.click(screen.getByRole('button', { name: '外す' }));
         fireEvent.click(screen.getByRole('button', { name: '記録は残す' }));
         fireEvent.click(screen.getByRole('button', { name: /戻る/ }));
         expect(screen.queryByText(/残る相手/)).toBeNull();
-        fireEvent.click(screen.getByRole('button', { name: /子どもの管理/ }));
+        fireEvent.click(screen.getByRole('button', { name: /選手の登録/ }));
         fireEvent.click(screen.getByRole('button', { name: /戻す/ }));
         fireEvent.click(screen.getByRole('button', { name: /戻る/ }));
         expect(screen.getByText(/残る相手/)).toBeTruthy();
     });
 });
 
-describe('Personal: 子どもの管理の保存失敗', () => {
+describe('Personal: 選手の登録の保存失敗', () => {
     it('保存できなかったときは画面を変えず、alert で知らせる', () => {
         const realSet = Storage.prototype.setItem;
         vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
@@ -193,8 +193,8 @@ describe('Personal: 子どもの管理の保存失敗', () => {
             return realSet.call(this, k, v);
         });
         render(<Personal onBack={vi.fn()} />);
-        fireEvent.click(screen.getByRole('button', { name: /子どもの管理/ }));
-        fireEvent.click(screen.getByRole('button', { name: '子どもを追加' }));
+        fireEvent.click(screen.getByRole('button', { name: /選手の登録/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'マイチームの選手から登録' }));
         fireEvent.click(screen.getByRole('button', { name: /鈴木花子/ }));
         expect(screen.getByRole('alert').textContent).toContain('保存できませんでした');
         expect(screen.queryByRole('button', { name: /^外す$/ })).toBeNull();

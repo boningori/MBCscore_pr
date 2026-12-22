@@ -39,7 +39,7 @@ export function Personal({ onBack }: PersonalProps) {
     const [recording, setRecording] = useState(false);
 
     // 画面を切り替えるたびに保存済みの最新を読み直す。ホーム（削除）・記録・取り込みは
-    // それぞれ自分で保存するので、マウント時の写しのままだと子どもの管理の保存で
+    // それぞれ自分で保存するので、マウント時の写しのままだと選手の登録の保存で
     // 消した記録が戻ったり、新しい記録が消えたりする。読むだけで保存はしない
     const navigate = useCallback((next: PersonalView) => {
         setData(loadPersonalData());
@@ -66,7 +66,7 @@ export function Personal({ onBack }: PersonalProps) {
             <main className="personal-container">
                 <div className="personal-header">
                     <button className="btn btn-secondary" onClick={toHome}>← 戻る</button>
-                    <h1>子どもの管理</h1>
+                    <h1>選手の登録</h1>
                 </div>
                 {saveError && <p className="personal-warn" role="alert">{saveError}</p>}
                 <ChildManager data={data} teams={teams} onChange={handleChange} />
@@ -91,7 +91,7 @@ export function Personal({ onBack }: PersonalProps) {
             <main className="personal-container">
                 <div className="personal-header">
                     <button className="btn btn-secondary" onClick={toHome}>← 戻る</button>
-                    <h1>チームの試合から取り込む</h1>
+                    <h1>過去の試合結果から取り込む</h1>
                 </div>
                 <PersonalImport onDone={toHome} />
             </main>
@@ -102,7 +102,7 @@ export function Personal({ onBack }: PersonalProps) {
         <main className="personal-container">
             <div className="personal-header">
                 <button className="btn btn-secondary" onClick={onBack}>← ホーム</button>
-                <h1>👦 パーソナル</h1>
+                <h1>⛹️ パーソナル</h1>
             </div>
             <PersonalHome onNavigate={navigate} />
         </main>

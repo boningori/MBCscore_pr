@@ -106,6 +106,12 @@ export function Home({ onStartGame, onManageTeams, onViewHistory, onManageOppone
                             </button>
                         )}
 
+                        <button className="home-menu-item" onClick={onOpenPersonal}>
+                            <span className="menu-icon">⛹️</span>
+                            <span className="menu-label">パーソナル</span>
+                            <span className="menu-description">個人スタッツのみ記録</span>
+                        </button>
+
                         <button className="home-menu-item" onClick={onManageTeams}>
                             <span className="menu-icon">👥</span>
                             <span className="menu-label">マイチーム管理</span>
@@ -130,11 +136,6 @@ export function Home({ onStartGame, onManageTeams, onViewHistory, onManageOppone
                             <span className="menu-description">選手の成長を可視化</span>
                         </button>
 
-                        <button className="home-menu-item" onClick={onOpenPersonal}>
-                            <span className="menu-icon">👦</span>
-                            <span className="menu-label">パーソナル</span>
-                            <span className="menu-description">わが子だけを記録</span>
-                        </button>
                     </div>
                 )}
 

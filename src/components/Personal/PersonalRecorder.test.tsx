@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import { PersonalRecorder } from './PersonalRecorder';
 
 // スマホ幅（375px）では本体は 'simple' を返す。パーソナルは幅に関係なく全ボタンを出す
@@ -29,6 +29,17 @@ function startWith(names: string[]) {
     fireEvent.click(screen.getByRole('button', { name: '記録を始める' }));
 }
 
+/** 集計の表から、その子のその列の数を読む */
+function stat(name: string, col: string): string {
+    const table = screen.getByRole('table', { name: 'この試合の集計' });
+    const headers = within(table).getAllByRole('columnheader').map(h => h.textContent);
+    const row = within(table).getAllByRole('row').find(r => r.textContent?.includes(name));
+    if (!row) throw new Error(`row not found: ${name}`);
+    const cells = within(row).getAllByRole('cell');
+    // 先頭の列は名前（rowheader）なので、数の列は1つずれる
+    return cells[headers.indexOf(col) - 1].textContent ?? '';
+}
+
 function pressScore(label: '2P成功') {
     fireEvent.click(screen.getByRole('button', { name: '2Pシュート' }));
     fireEvent.click(screen.getByRole('button', { name: label }));
@@ -42,7 +53,12 @@ describe('PersonalRecorder: 開始フォーム', () => {
         expect(screen.getByText('パーソナルで記録した試合は、チーム全体の解析には反映されません')).toBeTruthy();
     });
 
-    it('外した子は出る子どもの選択に出ない', () => {
+    it('子どもを選ぶ欄の見出しは「選手選択」', () => {
+        render(<PersonalRecorder onDone={vi.fn()} />);
+        expect(screen.getByRole('group', { name: '選手選択' })).toBeTruthy();
+    });
+
+    it('外した子は選手選択に出ない', () => {
         localStorage.setItem(PERSONAL_KEY, JSON.stringify({
             children: [{ ...child('c1', '太郎', 4), archived: true }, child('c2', '花子', 5)],
             records: [],
@@ -59,6 +75,18 @@ describe('PersonalRecorder: 開始フォーム', () => {
         expect(start.disabled).toBe(false);
         fireEvent.change(screen.getByLabelText('日付'), { target: { value: '' } });
         expect(start.disabled).toBe(true);
+    });
+
+    it('開始フォームに公式戦・練習試合を選ぶ欄は出ない', () => {
+        render(<PersonalRecorder onDone={vi.fn()} />);
+        expect(screen.queryByRole('radio', { name: '公式戦' })).toBeNull();
+        expect(screen.queryByText('種別')).toBeNull();
+    });
+
+    it('記録中の見出しに公式戦・練習試合を出さない', () => {
+        render(<PersonalRecorder onDone={vi.fn()} />);
+        startWith(['太郎']);
+        expect(screen.queryByText(/（練習試合）|（公式戦）/)).toBeNull();
     });
 
     it('子どもを選ばないと開始できない', () => {
@@ -86,8 +114,8 @@ describe('PersonalRecorder: 記録', () => {
         startWith(['太郎', '花子']);
         pressScore('2P成功');
         fireEvent.click(screen.getByRole('button', { name: /太郎/ }));
-        expect(screen.getByText(/太郎.*得点2/)).toBeTruthy();
-        expect(screen.getByText(/花子.*得点0/)).toBeTruthy();
+        expect(stat('太郎', '得点')).toBe('2');
+        expect(stat('花子', '得点')).toBe('0');
         expect(loadPersonalSession()?.entries).toHaveLength(1);
     });
 
@@ -96,12 +124,12 @@ describe('PersonalRecorder: 記録', () => {
         render(<PersonalRecorder onDone={vi.fn()} />);
         startWith(['太郎']);
         expect(screen.queryByText(/直前/)).toBeNull();
-        expect(screen.getByText(/アシスト0/)).toBeTruthy();
+        expect(stat('太郎', 'AST')).toBe('0');
         fireEvent.click(screen.getByRole('button', { name: /AST/ }));
-        expect(screen.getByText(/アシスト1/)).toBeTruthy();
+        expect(stat('太郎', 'AST')).toBe('1');
         expect(screen.getByText(/直前：アシスト（太郎）/)).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: '1つ戻す' }));
-        expect(screen.getByText(/アシスト0/)).toBeTruthy();
+        expect(stat('太郎', 'AST')).toBe('0');
         expect(screen.queryByText(/直前/)).toBeNull();
     });
 
@@ -110,19 +138,36 @@ describe('PersonalRecorder: 記録', () => {
         render(<PersonalRecorder onDone={vi.fn()} />);
         startWith(['太郎']);
         pressScore('2P成功');
-        expect(screen.getByText(/太郎.*得点2/)).toBeTruthy();
+        expect(stat('太郎', '得点')).toBe('2');
         expect(loadPersonalSession()?.entries[0].action).toBe('2P');
     });
 
-    it('子ども選択と試合終了は、高さ固定の .app-container の外に置く', () => {
+    it('子ども選択と試合終了は、高さ固定の .app-container の外の、画面下の操作欄に出る', () => {
         seedChildren(child('c1', '太郎', 4), child('c2', '花子', 5));
         const { container } = render(<PersonalRecorder onDone={vi.fn()} />);
         startWith(['太郎', '花子']);
-        pressScore('2P成功');
         const box = container.querySelector('.app-container')!;
         expect(box.querySelector('.action-buttons-container')).not.toBeNull();
-        expect(box.contains(screen.getByRole('button', { name: /太郎/ }))).toBe(false);
-        expect(box.contains(screen.getByRole('button', { name: '試合終了' }))).toBe(false);
+        const bar = screen.getByRole('group', { name: '記録の操作' });
+        expect(box.contains(bar)).toBe(false);
+        expect(within(bar).getByRole('button', { name: '試合終了' })).toBeTruthy();
+        pressScore('2P成功');
+        // 選択待ちのあいだは、操作欄が子どもの名前ボタンに入れ替わる
+        expect(within(bar).getByText('誰の記録ですか？')).toBeTruthy();
+        expect(within(bar).getByRole('button', { name: '太郎' })).toBeTruthy();
+        expect(within(bar).getByRole('button', { name: '花子' })).toBeTruthy();
+        expect(within(bar).queryByRole('button', { name: '試合終了' })).toBeNull();
+        fireEvent.click(within(bar).getByRole('button', { name: '花子' }));
+        expect(stat('花子', '得点')).toBe('2');
+        expect(within(bar).getByRole('button', { name: '試合終了' })).toBeTruthy();
+    });
+
+    it('記録中の見出しの日付は 2026/06/05 の形で出る', () => {
+        seedChildren(child('c1', '太郎', 4));
+        render(<PersonalRecorder onDone={vi.fn()} />);
+        fireEvent.change(screen.getByLabelText('日付'), { target: { value: '2026-06-05' } });
+        startWith(['太郎']);
+        expect(screen.getByText('2026/06/05 対 相手')).toBeTruthy();
     });
 
     it('ファウルはFOULを1件足し、合計に出る', () => {
@@ -131,7 +176,7 @@ describe('PersonalRecorder: 記録', () => {
         startWith(['太郎']);
         fireEvent.click(screen.getByRole('button', { name: /ファウル/ }));
         expect(loadPersonalSession()?.entries.map(e => e.action)).toEqual(['FOUL']);
-        expect(screen.getByText(/太郎.*ファウル1/)).toBeTruthy();
+        expect(stat('太郎', 'ファウル')).toBe('1');
     });
 
     it('1つ戻すで直前の入力が消える', () => {
@@ -140,7 +185,7 @@ describe('PersonalRecorder: 記録', () => {
         startWith(['太郎']);
         pressScore('2P成功');
         fireEvent.click(screen.getByRole('button', { name: '1つ戻す' }));
-        expect(screen.getByText(/太郎.*得点0/)).toBeTruthy();
+        expect(stat('太郎', '得点')).toBe('0');
         expect(loadPersonalSession()?.entries).toHaveLength(0);
     });
 
@@ -151,7 +196,7 @@ describe('PersonalRecorder: 記録', () => {
         pressScore('2P成功');
         first.unmount();
         render(<PersonalRecorder onDone={vi.fn()} />);
-        expect(screen.getByText(/太郎.*得点2/)).toBeTruthy();
+        expect(stat('太郎', '得点')).toBe('2');
         expect(screen.queryByRole('button', { name: '記録を始める' })).toBeNull();
     });
 });

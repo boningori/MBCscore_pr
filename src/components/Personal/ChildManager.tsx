@@ -1,4 +1,4 @@
-// 子どもの管理。マイチームの名簿から選んで追加し、外すこともできる（設計書 5.5）。
+// 選手の登録。マイチームの名簿から選んで追加し、外すこともできる（設計書 5.5）。
 //
 // 同じ子として扱うのは、利用者が「別のチームの選手を追加」を選んだときだけ。
 // 名前が同じというだけでは別人として足す（黙って束ねない）。
@@ -108,7 +108,7 @@ export function ChildManager({ data, teams, onChange }: ChildManagerProps) {
         return (
             <div className="personal-picker-list">
                 <button className="btn btn-secondary" onClick={() => (team && teams.length > 1 ? setTeamId(null) : closePicker())}>
-                    ← {team && teams.length > 1 ? 'チームを選び直す' : '子どもの一覧'}
+                    ← {team && teams.length > 1 ? 'チームを選び直す' : '選手の一覧'}
                 </button>
                 {!team ? (
                     <>
@@ -151,7 +151,7 @@ export function ChildManager({ data, teams, onChange }: ChildManagerProps) {
         <div>
             {active.length === 0 && (
                 <p className="personal-text">
-                    まだ子どもが登録されていません。マイチームの選手から追加してください
+                    まだ選手が登録されていません。マイチームの選手から登録してください
                 </p>
             )}
 
@@ -202,15 +202,15 @@ export function ChildManager({ data, teams, onChange }: ChildManagerProps) {
                     disabled={full || noTeams}
                     onClick={() => setPicker({ childId: null, replaceBroken: false })}
                 >
-                    子どもを追加
+                    マイチームの選手から登録
                 </button>
-                {full && <p className="personal-text">子どもは{MAX_CHILDREN}人まで登録できます</p>}
+                {full && <p className="personal-text">選手は{MAX_CHILDREN}人まで登録できます</p>}
                 {noTeams && <p className="personal-text">先にホームからマイチームを登録してください</p>}
             </div>
 
             {archived.length > 0 && (
                 <div className="personal-section">
-                    <h2 className="personal-child-name">外した子</h2>
+                    <h2 className="personal-child-name">外した選手</h2>
                     <p className="personal-text text-muted">記録は残っています。戻すと、記録もそのままつながります</p>
                     {archived.map(child => (
                         <div key={child.id} className="personal-record-row">
@@ -228,7 +228,7 @@ export function ChildManager({ data, teams, onChange }: ChildManagerProps) {
                             </button>
                         </div>
                     ))}
-                    {full && <p className="personal-text">子どもは{MAX_CHILDREN}人までなので、戻せません</p>}
+                    {full && <p className="personal-text">選手は{MAX_CHILDREN}人までなので、戻せません</p>}
                 </div>
             )}
 
@@ -236,7 +236,7 @@ export function ChildManager({ data, teams, onChange }: ChildManagerProps) {
                 <Modal onClose={() => setRemoving(null)} closeOnOverlayClick={false} labelledBy="personal-remove-title">
                     <h3 id="personal-remove-title">{removing.name}を外しますか？</h3>
                     <p>
-                        この子の記録（{data.records.filter(r => r.childId === removing.id).length}件）を
+                        この選手の記録（{data.records.filter(r => r.childId === removing.id).length}件）を
                         一緒に消すか、残すかを選んでください。消した記録は元に戻せません。
                     </p>
                     <div className="modal-actions">

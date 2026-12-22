@@ -1,6 +1,6 @@
-// パーソナル（わが子だけを記録）の通しの確認。
+// パーソナル（個人スタッツのみ記録）の通しの確認。
 //
-// マイチーム → 子どもを追加 → 記録 → 読み込み直しても途中から再開できる →
+// マイチーム → マイチームの選手から登録 → 記録 → 読み込み直しても途中から再開できる →
 // 試合終了で一覧に1件（勝ち）。自動保存と再開は実ブラウザでしか確かめられない。
 
 import { expect, test } from '@playwright/test';
@@ -31,11 +31,11 @@ test('子どもを登録して記録し、読み込み直しても再開でき�
     );
     await page.goto('./');
 
-    // ホーム → パーソナル → 子どもの管理 → 追加
+    // ホーム → パーソナル → 選手の登録 → 追加
     await page.getByRole('button', { name: /パーソナル/ }).click();
     await expect(page.getByRole('heading', { name: /パーソナル/ })).toBeVisible();
-    await page.getByRole('button', { name: '子どもの管理' }).click();
-    await page.getByRole('button', { name: '子どもを追加' }).click();
+    await page.getByRole('button', { name: '選手の登録' }).click();
+    await page.getByRole('button', { name: 'マイチームの選手から登録' }).click();
     await page.getByRole('button', { name: new RegExp(CHILD_NAME) }).click();
     await expect(page.getByText(CHILD_NAME).first()).toBeVisible();
     await page.getByRole('button', { name: '← 戻る' }).click();
@@ -52,16 +52,17 @@ test('子どもを登録して記録し、読み込み直しても再開でき�
         await page.getByRole('button', { name: '2P成功' }).click();
     };
     await record2PMade();
-    await expect(page.getByText(/得点2/)).toBeVisible();
+    const tally = page.getByRole('table', { name: 'この試合の集計' }).getByRole('row', { name: new RegExp(CHILD_NAME) });
+    await expect(tally.getByRole('cell').first()).toHaveText('2');
     await record2PMade();
-    await expect(page.getByText(/得点4/)).toBeVisible();
+    await expect(tally.getByRole('cell').first()).toHaveText('4');
 
     // 読み込み直しても、ホームの「記録を再開」から4点のまま続けられる
     await page.reload();
     await page.getByRole('button', { name: /パーソナル/ }).click();
     await page.getByRole('button', { name: '記録を再開' }).click();
     await expect(page.getByRole('heading', { name: '記録中' })).toBeVisible();
-    await expect(page.getByText(/得点4/)).toBeVisible();
+    await expect(tally.getByRole('cell').first()).toHaveText('4');
 
     // 試合終了: 20対18、出場2クォーター
     await page.getByRole('button', { name: '試合終了' }).click();

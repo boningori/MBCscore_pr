@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActionButtons } from '../ActionButtons/ActionButtons';
 import { ConfirmModal } from '../Modal/ConfirmModal';
 import { actionLabel } from '../../utils/actionLabels';
-import { todayInputDate } from '../../utils/localDate';
+import { todayInputDate, formatRecordDate } from '../../utils/localDate';
 import {
     loadPersonalData,
     activeChildren,
@@ -64,7 +64,6 @@ export function PersonalRecorder({ onDone, onRecordingChange }: PersonalRecorder
     // 開始フォーム
     const [date, setDate] = useState(todayInputDate);
     const [opponent, setOpponent] = useState('');
-    const [kind, setKind] = useState<PersonalGameKind>('practice');
     const [picked, setPicked] = useState<string[]>([]);
 
     // 記録
@@ -91,7 +90,8 @@ export function PersonalRecorder({ onDone, onRecordingChange }: PersonalRecorder
             gameId: generatePersonalId('pgame'),
             date,
             opponent: opponent.trim() || '相手',
-            kind,
+            // 公式戦・練習試合の区別は画面から外した（保存の形は変えない）
+            kind: 'practice' as PersonalGameKind,
             childIds: picked,
             entries: [],
         });
@@ -138,7 +138,7 @@ export function PersonalRecorder({ onDone, onRecordingChange }: PersonalRecorder
             <div className="personal-form">
                 <p className="personal-text text-muted">{PERSONAL_NOTICE}</p>
                 {activeChildren(data.children).length === 0 ? (
-                    <p className="personal-text">先に「子どもの管理」で子どもを登録してください</p>
+                    <p className="personal-text">先に「選手の登録」で選手を登録してください</p>
                 ) : (
                     <>
                         <label className="personal-field">
@@ -155,28 +155,7 @@ export function PersonalRecorder({ onDone, onRecordingChange }: PersonalRecorder
                             />
                         </label>
                         <fieldset className="personal-field">
-                            <legend>種別</legend>
-                            <div className="personal-choices">
-                            <label className="personal-choice">
-                                <input
-                                    type="radio" name="personal-kind"
-                                    checked={kind === 'practice'}
-                                    onChange={() => setKind('practice')}
-                                />
-                                練習試合
-                            </label>
-                            <label className="personal-choice">
-                                <input
-                                    type="radio" name="personal-kind"
-                                    checked={kind === 'official'}
-                                    onChange={() => setKind('official')}
-                                />
-                                公式戦
-                            </label>
-                            </div>
-                        </fieldset>
-                        <fieldset className="personal-field">
-                            <legend>出る子ども</legend>
+                            <legend>選手選択</legend>
                             <div className="personal-choices">
                             {activeChildren(data.children).map(c => (
                                 <label className="personal-choice" key={c.id}>
@@ -192,7 +171,7 @@ export function PersonalRecorder({ onDone, onRecordingChange }: PersonalRecorder
                             </div>
                         </fieldset>
                         <button
-                            className="btn btn-primary btn-large"
+                            className="btn btn-primary btn-large personal-wide"
                             disabled={picked.length === 0 || !date}
                             onClick={start}
                         >
@@ -262,12 +241,12 @@ export function PersonalRecorder({ onDone, onRecordingChange }: PersonalRecorder
                     </label>
                 ))}
                 {error && <p className="personal-warn" role="alert">{error}</p>}
-                <div className="personal-actions">
+                <div className="personal-stack">
+                    <button className="btn btn-primary btn-large" disabled={!valid} onClick={save}>
+                        保存する
+                    </button>
                     <button className="btn btn-secondary" onClick={() => { setFinishing(false); setError(''); }}>
                         記録に戻る
-                    </button>
-                    <button className="btn btn-primary" disabled={!valid} onClick={save}>
-                        保存する
                     </button>
                 </div>
             </div>
@@ -278,7 +257,7 @@ export function PersonalRecorder({ onDone, onRecordingChange }: PersonalRecorder
     return (
         <div className="personal-record">
             <p className="personal-text text-muted">
-                {session.date} 対 {session.opponent}（{session.kind === 'official' ? '公式戦' : '練習試合'}）
+                {formatRecordDate(session.date)} 対 {session.opponent}
             </p>
             {/* 選手パネルが無く、成長を追うにはリバウンド・アシスト等が要るので、画面幅に関係なく
                 全ボタンを出す（本体のシンプル表示は選手パネルの場所を空けるための絞り込み）。
@@ -305,52 +284,81 @@ export function PersonalRecorder({ onDone, onRecordingChange }: PersonalRecorder
             </div>
             </div>
 
-            {pendingAction && children.length > 1 && (
-                <div className="personal-actions">
-                    {children.map(c => (
-                        <button
-                            key={c.id}
-                            className="btn btn-primary btn-large"
-                            onClick={() => addEntry(c.id, pendingAction)}
-                        >
-                            {c.name}
-                        </button>
-                    ))}
-                </div>
-            )}
+            <table className="personal-tally" aria-label="この試合の集計">
+                <thead>
+                    <tr>
+                        <th scope="col">選手</th>
+                        <th scope="col">得点</th>
+                        <th scope="col">REB</th>
+                        <th scope="col">AST</th>
+                        <th scope="col">STL</th>
+                        <th scope="col">BLK</th>
+                        <th scope="col">TO</th>
+                        <th scope="col">ファウル</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {children.map(c => {
+                        const { stats, fouls } = statsFromEntries(session.entries, c.id);
+                        const reb = stats.offensiveRebounds + stats.defensiveRebounds;
+                        return (
+                            <tr key={c.id}>
+                                <th scope="row">{c.name}</th>
+                                <td>{stats.points}</td>
+                                <td>{reb}</td>
+                                <td>{stats.assists}</td>
+                                <td>{stats.steals}</td>
+                                <td>{stats.blocks}</td>
+                                <td>{stats.turnovers}</td>
+                                <td>{fouls}</td>
+                            </tr>
+                        );
+                    })}
+                </tbody>
+            </table>
 
-            <div className="personal-section">
-                {children.map(c => {
-                    const { stats, fouls } = statsFromEntries(session.entries, c.id);
-                    const reb = stats.offensiveRebounds + stats.defensiveRebounds;
-                    return (
-                        <p key={c.id} className="personal-text">
-                            {c.name} 得点{stats.points} リバウンド{reb} アシスト{stats.assists} スティール{stats.steals} ブロック{stats.blocks} TO{stats.turnovers} ファウル{fouls}
-                        </p>
-                    );
-                })}
-            </div>
-
-            {lastEntry && (
-                <p className="personal-text text-muted">
-                    直前：{entryLabel(lastEntry.action)}（{children.find(c => c.id === lastEntry.childId)?.name ?? ''}）
-                </p>
-            )}
-
-            <div className="personal-actions">
-                <button
-                    className="btn btn-secondary"
-                    disabled={session.entries.length === 0}
-                    onClick={undo}
-                >
-                    1つ戻す
-                </button>
-                <button className="btn btn-primary" onClick={() => setFinishing(true)}>
-                    試合終了
-                </button>
-                <button className="btn btn-secondary" onClick={() => setConfirmQuit(true)}>
-                    記録をやめる
-                </button>
+            {/* 画面の下に貼りつく操作欄。スマホで記録ボタンの下まで送らなくても押せるようにする。
+                子どもが複数で選択待ちのあいだは、子どもの名前ボタンに入れ替える */}
+            <div className="personal-record-bar" role="group" aria-label="記録の操作">
+                {pendingAction && children.length > 1 ? (
+                    <>
+                        <p className="personal-text personal-bar-prompt">誰の記録ですか？</p>
+                        <div className="personal-bar-buttons">
+                            {children.map(c => (
+                                <button
+                                    key={c.id}
+                                    className="btn btn-primary btn-large"
+                                    onClick={() => addEntry(c.id, pendingAction)}
+                                >
+                                    {c.name}
+                                </button>
+                            ))}
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        {lastEntry && (
+                            <p className="personal-text text-muted personal-bar-prompt">
+                                直前：{entryLabel(lastEntry.action)}（{children.find(c => c.id === lastEntry.childId)?.name ?? ''}）
+                            </p>
+                        )}
+                        <div className="personal-bar-buttons">
+                            <button
+                                className="btn btn-secondary"
+                                disabled={session.entries.length === 0}
+                                onClick={undo}
+                            >
+                                1つ戻す
+                            </button>
+                            <button className="btn btn-primary" onClick={() => setFinishing(true)}>
+                                試合終了
+                            </button>
+                            <button className="btn btn-secondary" onClick={() => setConfirmQuit(true)}>
+                                記録をやめる
+                            </button>
+                        </div>
+                    </>
+                )}
             </div>
 
             {confirmQuit && (

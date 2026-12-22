@@ -70,31 +70,20 @@ describe('PersonalImport', () => {
         expect(screen.getByText(/取り込み済み/)).toBeTruthy();
     });
 
-    it('2試合を選んで取り込むと、記録が2件増え、kind が選んだ種別になる', () => {
+    it('2試合を選んで取り込むと、記録が2件増える。種別を選ぶ欄は出ない', () => {
         seedTeams(mkTeam('t1', 'Xチーム', [{ n: 4, name: '太郎' }]));
         recordGame('相手A', 6, new Date('2026-05-01'));
         recordGame('相手B', 8, new Date('2026-06-15'));
         seedPersonal({ children: [child('太郎')], records: [] });
         render(<PersonalImport onDone={vi.fn()} />);
-        // 初期値は公式戦
-        expect((screen.getByRole('radio', { name: '公式戦' }) as HTMLInputElement).checked).toBe(true);
-        fireEvent.click(screen.getByRole('radio', { name: '練習試合' }));
+        expect(screen.queryByRole('radio', { name: '公式戦' })).toBeNull();
+        expect(screen.queryByText('種別')).toBeNull();
         screen.getAllByRole('checkbox').forEach(b => fireEvent.click(b));
         fireEvent.click(screen.getByRole('button', { name: '取り込む' }));
         expect(screen.getByText('2試合を取り込みました')).toBeTruthy();
         const recs = saved().records;
         expect(recs).toHaveLength(2);
-        expect(recs.every(r => r.kind === 'practice' && r.source === 'imported')).toBe(true);
-    });
-
-    it('初期値の公式戦で取り込める', () => {
-        seedTeams(mkTeam('t1', 'Xチーム', [{ n: 4, name: '太郎' }]));
-        recordGame('相手A', 6, new Date('2026-05-01'));
-        seedPersonal({ children: [child('太郎')], records: [] });
-        render(<PersonalImport onDone={vi.fn()} />);
-        fireEvent.click(screen.getByRole('checkbox'));
-        fireEvent.click(screen.getByRole('button', { name: '取り込む' }));
-        expect(saved().records[0].kind).toBe('official');
+        expect(recs.every(r => r.source === 'imported')).toBe(true);
     });
 
     it('選ばないと取り込めない。一覧の下に、取り直しの案内が出る', () => {
@@ -126,18 +115,18 @@ describe('PersonalImport', () => {
         expect(screen.queryByRole('checkbox')).toBeNull();
     });
 
-    it('broken では、子どもの管理へ案内する', () => {
+    it('broken では、選手の登録へ案内する', () => {
         seedTeams(mkTeam('t1', 'Xチーム', [{ n: 4, name: '太郎' }]));
         seedPersonal({ children: [child('消えた', 't1')], records: [] });
         const onDone = vi.fn();
         render(<PersonalImport onDone={onDone} />);
-        expect(screen.getByText(/子どもの管理/)).toBeTruthy();
+        expect(screen.getByText(/選手の登録/)).toBeTruthy();
         expect(screen.queryByRole('checkbox')).toBeNull();
     });
 
     it('子どもがいなければ、登録の案内が出る', () => {
         render(<PersonalImport onDone={vi.fn()} />);
-        expect(screen.getByText(/子どもが登録されていません/)).toBeTruthy();
+        expect(screen.getByText(/選手が登録されていません/)).toBeTruthy();
     });
 
     it('外した子は子どもの選択に出ず、全員外していれば登録を案内する', () => {
@@ -156,6 +145,6 @@ describe('PersonalImport', () => {
         cleanup();
         seedPersonal({ children: [{ ...child('太郎'), archived: true }], records: [] });
         render(<PersonalImport onDone={vi.fn()} />);
-        expect(screen.getByText(/子どもが登録されていません/)).toBeTruthy();
+        expect(screen.getByText(/選手が登録されていません/)).toBeTruthy();
     });
 });

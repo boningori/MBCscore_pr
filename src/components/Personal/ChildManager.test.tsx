@@ -27,7 +27,7 @@ const record = (childId: string) => ({
 
 function openChildren() {
     render(<Personal onBack={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: /子どもの管理/ }));
+    fireEvent.click(screen.getByRole('button', { name: /選手の登録/ }));
 }
 
 beforeEach(() => localStorage.clear());
@@ -37,14 +37,14 @@ describe('ChildManager', () => {
     it('子どもがいないときは、子どもの追加へ案内する', () => {
         seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }]));
         openChildren();
-        expect(screen.getByText(/まだ子どもが登録されていません/)).toBeTruthy();
-        expect(screen.getByRole('button', { name: /子どもを追加/ })).toBeTruthy();
+        expect(screen.getByText(/まだ選手が登録されていません/)).toBeTruthy();
+        expect(screen.getByRole('button', { name: /マイチームの選手から登録/ })).toBeTruthy();
     });
 
     it('マイチームの名簿から追加できる', () => {
         seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }, { n: 5, name: '鈴木花子' }]));
         openChildren();
-        fireEvent.click(screen.getByRole('button', { name: /子どもを追加/ }));
+        fireEvent.click(screen.getByRole('button', { name: /マイチームの選手から登録/ }));
         fireEvent.click(screen.getByRole('button', { name: /山田太郎/ }));
         const data = saved();
         expect(data.children).toHaveLength(1);
@@ -68,7 +68,7 @@ describe('ChildManager', () => {
             records: [],
         });
         openChildren();
-        const add = screen.getByRole('button', { name: /子どもを追加/ }) as HTMLButtonElement;
+        const add = screen.getByRole('button', { name: /マイチームの選手から登録/ }) as HTMLButtonElement;
         expect(add.disabled).toBe(true);
         expect(screen.getByText(/5人まで/)).toBeTruthy();
         fireEvent.click(add);
@@ -165,7 +165,7 @@ describe('ChildManager', () => {
             records: [],
         });
         openChildren();
-        fireEvent.click(screen.getByRole('button', { name: /子どもを追加/ }));
+        fireEvent.click(screen.getByRole('button', { name: /マイチームの選手から登録/ }));
         fireEvent.click(screen.getByRole('button', { name: /ブルー/ }));
         const picker = screen.getByRole('button', { name: /山田太郎/ });
         fireEvent.click(picker);
@@ -175,7 +175,7 @@ describe('ChildManager', () => {
     it('マイチームが無いときは理由を出す', () => {
         openChildren();
         expect(screen.getByText(/マイチームを登録/)).toBeTruthy();
-        const add = screen.queryByRole('button', { name: /子どもを追加/ }) as HTMLButtonElement | null;
+        const add = screen.queryByRole('button', { name: /マイチームの選手から登録/ }) as HTMLButtonElement | null;
         if (add) expect(add.disabled).toBe(true);
         expect(within(document.body).queryByRole('dialog')).toBeNull();
     });
@@ -186,11 +186,11 @@ describe('ChildManager', () => {
         seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }]));
         seedPersonal({ children: [{ ...yamada, archived: true }], records: [record('c1')] });
         openChildren();
-        expect(screen.getByText('外した子')).toBeTruthy();
+        expect(screen.getByText('外した選手')).toBeTruthy();
         expect(screen.queryByRole('button', { name: /^外す$/ })).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: /戻す/ }));
         expect(saved().children[0].archived).toBeFalsy();
-        expect(screen.queryByText('外した子')).toBeNull();
+        expect(screen.queryByText('外した選手')).toBeNull();
         expect(screen.getByRole('button', { name: /^外す$/ })).toBeTruthy();
     });
 
@@ -198,7 +198,7 @@ describe('ChildManager', () => {
         seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }]));
         seedPersonal({ children: [yamada], records: [] });
         openChildren();
-        expect(screen.queryByText('外した子')).toBeNull();
+        expect(screen.queryByText('外した選手')).toBeNull();
     });
 
     it('外した子は上限5人に数えず、戻すと5人を超えるなら戻せない', () => {
@@ -221,7 +221,7 @@ describe('ChildManager', () => {
         // 4人 + 外した1人 → 追加できる（外した子は数えない）。6人目でも5人まで
         seedPersonal({ children: [...kids.slice(0, 4), { ...kids[5], archived: true }], records: [] });
         openChildren();
-        expect((screen.getByRole('button', { name: /子どもを追加/ }) as HTMLButtonElement).disabled).toBe(false);
+        expect((screen.getByRole('button', { name: /マイチームの選手から登録/ }) as HTMLButtonElement).disabled).toBe(false);
         expect((screen.getByRole('button', { name: /戻す/ }) as HTMLButtonElement).disabled).toBe(false);
     });
 
@@ -229,7 +229,7 @@ describe('ChildManager', () => {
         seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }]));
         seedPersonal({ children: [{ ...yamada, archived: true }], records: [record('c1')] });
         openChildren();
-        fireEvent.click(screen.getByRole('button', { name: /子どもを追加/ }));
+        fireEvent.click(screen.getByRole('button', { name: /マイチームの選手から登録/ }));
         fireEvent.click(screen.getByRole('button', { name: /山田太郎/ }));
         const data = saved();
         expect(data.children).toHaveLength(1);
@@ -242,7 +242,7 @@ describe('ChildManager', () => {
         seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }]));
         seedPersonal({ children: [{ ...yamada, archived: true }], records: [] });
         openChildren();
-        fireEvent.click(screen.getByRole('button', { name: /子どもを追加/ }));
+        fireEvent.click(screen.getByRole('button', { name: /マイチームの選手から登録/ }));
         expect((screen.getByRole('button', { name: /山田太郎/ }) as HTMLButtonElement).disabled).toBe(false);
     });
 });

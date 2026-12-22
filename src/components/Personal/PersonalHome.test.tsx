@@ -39,14 +39,49 @@ describe('toGameHistory', () => {
         rec({ gameId: 'g3', date: new Date(2026, 5, 2).toISOString(), kind: 'official' }),
         rec({ gameId: 'g4', date: new Date(2026, 5, 4).toISOString(), childId: 'c2' }),
     ];
-    it('新しい順で、filter=official なら公式戦だけ', () => {
-        expect(toGameHistory(records, 'c1', 'all').map(r => r.gameId)).toEqual(['g2', 'g3', 'g1']);
-        expect(toGameHistory(records, 'c1', 'official').map(r => r.gameId)).toEqual(['g2', 'g3']);
-        expect(toGameHistory(records, 'c1', 'practice').map(r => r.gameId)).toEqual(['g1']);
+    it('その子の記録を、種別に関係なく新しい順で返す', () => {
+        expect(toGameHistory(records, 'c1').map(r => r.gameId)).toEqual(['g2', 'g3', 'g1']);
     });
 });
 
 describe('PersonalHome', () => {
+    it('「記録を始める」の上にパーソナルモードの説明が出る', () => {
+        render(<PersonalHome onNavigate={vi.fn()} />);
+        const text = screen.getByText(/選んだ選手（1〜5人）のスタッツだけを記録/);
+        const start = screen.getByRole('button', { name: '記録を始める' });
+        expect(text.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('表示する選手の切り替えは、入口ボタンと注意書きの下、成績のすぐ上に出る', () => {
+        seed([rec({ gameId: 'g1' })]);
+        render(<PersonalHome onNavigate={vi.fn()} />);
+        const group = screen.getByRole('group', { name: '表示する選手' });
+        const notice = screen.getByText(/チーム全体の解析には反映されません/);
+        const start = screen.getByRole('button', { name: '記録を始める' });
+        const form = screen.getByText(/直近フォーム/);
+        expect(start.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(notice.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(group.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('入口ボタンは同じ大きさの格子に並ぶ。途中の記録がないときは「記録を始める」だけが横いっぱい', () => {
+        const { container, unmount } = render(<PersonalHome onNavigate={vi.fn()} />);
+        let btns = [...container.querySelectorAll('.personal-menu > button')];
+        expect(btns.map(b => b.textContent)).toEqual(['記録を始める', '過去の試合結果から取り込む', '選手の登録']);
+        expect(btns.every(b => b.classList.contains('personal-menu-btn'))).toBe(true);
+        expect(btns[0].classList.contains('personal-menu-wide')).toBe(true);
+        expect(btns.slice(1).some(b => b.classList.contains('personal-menu-wide'))).toBe(false);
+        unmount();
+        localStorage.setItem(PERSONAL_SESSION_KEY, JSON.stringify({
+            gameId: 's1', date: '2026-06-05', opponent: 'X',
+            kind: 'practice', childIds: ['c1'], entries: [],
+        }));
+        const second = render(<PersonalHome onNavigate={vi.fn()} />);
+        btns = [...second.container.querySelectorAll('.personal-menu > button')];
+        expect(btns.map(b => b.textContent)).toEqual(['記録を再開', '記録をやめる', '過去の試合結果から取り込む', '選手の登録']);
+        expect(btns.some(b => b.classList.contains('personal-menu-wide'))).toBe(false);
+    });
+
     it('注意書きと入口ボタンが出る', () => {
         seed([rec({ gameId: 'g1' })]);
         const onNavigate = vi.fn();
@@ -54,9 +89,9 @@ describe('PersonalHome', () => {
         expect(screen.getByText('パーソナルで記録した試合は、チーム全体の解析には反映されません')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: /記録を始める/ }));
         expect(onNavigate).toHaveBeenCalledWith('record');
-        fireEvent.click(screen.getByRole('button', { name: /チームの試合から取り込む/ }));
+        fireEvent.click(screen.getByRole('button', { name: /過去の試合結果から取り込む/ }));
         expect(onNavigate).toHaveBeenCalledWith('import');
-        fireEvent.click(screen.getByRole('button', { name: /子どもの管理/ }));
+        fireEvent.click(screen.getByRole('button', { name: /選手の登録/ }));
         expect(onNavigate).toHaveBeenCalledWith('children');
     });
 
@@ -79,20 +114,21 @@ describe('PersonalHome', () => {
         expect(screen.getByText('まだ記録がありません')).toBeTruthy();
     });
 
-    it('子どもが未登録なら子どもの管理への案内を出す', () => {
+    it('子どもが未登録なら選手の登録への案内を出す', () => {
         render(<PersonalHome onNavigate={vi.fn()} />);
-        expect(screen.getByText(/子どもを登録/)).toBeTruthy();
+        expect(screen.getByText(/選手を登録/)).toBeTruthy();
         expect(screen.queryByText('まだ記録がありません')).toBeNull();
     });
 
-    it('絞り込みで一覧が変わる', () => {
+    it('公式戦・練習試合の絞り込みは出さず、どちらの記録も一覧に出る', () => {
         seed([
             rec({ gameId: 'g1', opponent: '練習の相手', kind: 'practice' }),
             rec({ gameId: 'g2', opponent: '公式の相手', kind: 'official' }),
         ]);
         render(<PersonalHome onNavigate={vi.fn()} />);
-        fireEvent.click(screen.getByRole('radio', { name: '公式戦' }));
-        expect(screen.queryByText(/練習の相手/)).toBeNull();
+        expect(screen.queryByRole('radio', { name: '公式戦' })).toBeNull();
+        expect(screen.queryByText('絞り込み')).toBeNull();
+        expect(screen.getByText(/練習の相手/)).toBeTruthy();
         expect(screen.getByText(/公式の相手/)).toBeTruthy();
     });
 
@@ -137,6 +173,49 @@ describe('PersonalHome', () => {
         expect(onNavigate).toHaveBeenCalledWith('record');
     });
 
+    it('途中の記録があると、日付・相手・入力件数を案内する', () => {
+        seed([rec({ gameId: 'g1' })]);
+        localStorage.setItem(PERSONAL_SESSION_KEY, JSON.stringify({
+            gameId: 's1', date: '2026-06-05', opponent: 'Xクラブ',
+            kind: 'practice', childIds: ['c1'],
+            entries: [{ id: 'e1', childId: 'c1', action: 'AST' }, { id: 'e2', childId: 'c1', action: '2P' }],
+        }));
+        render(<PersonalHome onNavigate={vi.fn()} />);
+        expect(screen.getByText('途中の記録があります（2026/06/05 対 Xクラブ・入力2件）')).toBeTruthy();
+    });
+
+    it('ホームの「記録をやめる」で途中の記録を消すと、「記録を始める」に戻る', () => {
+        seed([rec({ gameId: 'g1' })]);
+        localStorage.setItem(PERSONAL_SESSION_KEY, JSON.stringify({
+            gameId: 's1', date: '2026-06-05', opponent: 'X',
+            kind: 'practice', childIds: ['c1'], entries: [],
+        }));
+        render(<PersonalHome onNavigate={vi.fn()} />);
+        fireEvent.click(screen.getByRole('button', { name: '記録をやめる' }));
+        const dialog = screen.getByRole('dialog');
+        // 続けるを選べば何も消えない
+        fireEvent.click(within(dialog).getByRole('button', { name: '続ける' }));
+        expect(localStorage.getItem(PERSONAL_SESSION_KEY)).not.toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: '記録をやめる' }));
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'やめる' }));
+        expect(localStorage.getItem(PERSONAL_SESSION_KEY)).toBeNull();
+        expect(screen.queryByText(/途中の記録があります/)).toBeNull();
+        expect(screen.getByRole('button', { name: '記録を始める' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: '記録をやめる' })).toBeNull();
+    });
+
+    it('記録の一覧には件数つきの見出しが付く', () => {
+        seed([rec({ gameId: 'g1' }), rec({ gameId: 'g2' })]);
+        render(<PersonalHome onNavigate={vi.fn()} />);
+        expect(screen.getByRole('heading', { name: '試合の記録（2試合）' })).toBeTruthy();
+    });
+
+    it('途中の記録がなければ案内も「記録をやめる」も出ない', () => {
+        render(<PersonalHome onNavigate={vi.fn()} />);
+        expect(screen.queryByText(/途中の記録があります/)).toBeNull();
+        expect(screen.queryByRole('button', { name: '記録をやめる' })).toBeNull();
+    });
+
     it('外した子は切り替えに出ず、全員外していれば登録を案内する', () => {
         seed([rec({ gameId: 'g1' })], [
             { ...children[0], archived: true } as never,
@@ -144,10 +223,10 @@ describe('PersonalHome', () => {
         ]);
         render(<PersonalHome onNavigate={vi.fn()} />);
         expect(screen.queryByRole('radio', { name: /太郎/ })).toBeNull();
-        expect(screen.queryByRole('group', { name: '子ども' })).toBeNull();
+        expect(screen.queryByRole('group', { name: '表示する選手' })).toBeNull();
         cleanup();
         seed([], [{ ...children[0], archived: true } as never]);
         render(<PersonalHome onNavigate={vi.fn()} />);
-        expect(screen.getByText(/まず「子どもの管理」で子どもを登録/)).toBeTruthy();
+        expect(screen.getByText(/まず「選手の登録」で選手を登録/)).toBeTruthy();
     });
 });

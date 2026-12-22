@@ -25,12 +25,14 @@ interface PersonalImportProps {
     onDone: () => void;
 }
 
+/** 公式戦・練習試合の区別は画面から外した（保存の形は変えない） */
+const IMPORT_KIND: PersonalGameKind = 'official';
+
 export function PersonalImport({ onDone }: PersonalImportProps) {
     const [data, setData] = useState<PersonalData>(loadPersonalData);
     const [teams] = useState(loadMyTeams);
     const kids = useMemo(() => activeChildren(data.children), [data.children]);
     const [childId, setChildId] = useState<string | null>(() => activeChildren(data.children)[0]?.id ?? null);
-    const [kind, setKind] = useState<PersonalGameKind>('official');
     const [picked, setPicked] = useState<string[]>([]);
     const [error, setError] = useState('');
     const [doneCount, setDoneCount] = useState<number | null>(null);
@@ -54,7 +56,7 @@ export function PersonalImport({ onDone }: PersonalImportProps) {
         return (
             <div className="personal-section">
                 <p className="personal-text">
-                    子どもが登録されていません。先にパーソナルの「子どもの管理」で追加してください
+                    選手が登録されていません。先にパーソナルの「選手の登録」で追加してください
                 </p>
             </div>
         );
@@ -77,7 +79,7 @@ export function PersonalImport({ onDone }: PersonalImportProps) {
     const run = () => {
         if (!child) return;
         const chosen = candidates.filter(c => picked.includes(rowKey(c.teamId, c.record.gameId)));
-        const next = importCandidates(data, child, chosen, kind);
+        const next = importCandidates(data, child, chosen, IMPORT_KIND);
         const added = next.records.length - data.records.length;
         if (!savePersonalData(next)) {
             setError('保存できませんでした。端末の空き容量などを確認して、もう一度お試しください');
@@ -94,7 +96,7 @@ export function PersonalImport({ onDone }: PersonalImportProps) {
         <div className="personal-picker-list">
             {kids.length > 1 && (
                 <fieldset className="personal-field">
-                    <legend>子ども</legend>
+                    <legend>選手</legend>
                     <div className="personal-choices">
                     {kids.map(c => (
                         <label className="personal-choice" key={c.id}>
@@ -116,7 +118,7 @@ export function PersonalImport({ onDone }: PersonalImportProps) {
             {child && !hasLinked && !hasNoGames && (
                 <>
                     <p className="personal-warn">
-                        チームの選手とのつながりが切れています。戻って「子どもの管理」で選び直してください
+                        チームの選手とのつながりが切れています。戻って「選手の登録」で選び直してください
                     </p>
                     <div className="personal-actions">
                             </div>
@@ -145,38 +147,17 @@ export function PersonalImport({ onDone }: PersonalImportProps) {
                         );
                     })}
 
-                    <fieldset className="personal-field">
-                        <legend>種別</legend>
-                        <div className="personal-choices">
-                        <label className="personal-choice">
-                            <input
-                                type="radio" name="personal-import-kind"
-                                checked={kind === 'practice'}
-                                onChange={() => setKind('practice')}
-                            />
-                            練習試合
-                        </label>
-                        <label className="personal-choice">
-                            <input
-                                type="radio" name="personal-import-kind"
-                                checked={kind === 'official'}
-                                onChange={() => setKind('official')}
-                            />
-                            公式戦
-                        </label>
-                        </div>
-                    </fieldset>
 
                     {error && <p className="personal-warn" role="alert">{error}</p>}
                     {doneCount !== null && (
                         <p className="personal-text" role="status">{doneCount}試合を取り込みました</p>
                     )}
                     <div className="personal-actions">
-                        <button className="btn btn-primary" disabled={picked.length === 0} onClick={run}>
+                        <button className="btn btn-primary btn-large personal-wide" disabled={picked.length === 0} onClick={run}>
                             取り込む
                         </button>
                         {doneCount !== null && (
-                            <button className="btn btn-secondary" onClick={onDone}>完了</button>
+                            <button className="btn btn-secondary btn-large personal-wide" onClick={onDone}>完了</button>
                         )}
                     </div>
                     <p className="personal-text text-muted">

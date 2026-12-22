@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react';
 import {
     loadPersonalData,
     loadPersonalSession,
+    clearPersonalSession,
     activeChildren,
     savePersonalData,
     type PersonalData,
@@ -23,22 +24,13 @@ import { ConfirmModal } from '../Modal/ConfirmModal';
 import { PERSONAL_NOTICE } from './personalNotice';
 import type { PersonalView } from './Personal';
 
-export type KindFilter = 'all' | 'official' | 'practice';
-
-const FILTERS: { value: KindFilter; label: string }[] = [
-    { value: 'all', label: 'すべて' },
-    { value: 'official', label: '公式戦' },
-    { value: 'practice', label: '練習試合' },
-];
-
 /** 1人の子どもの記録を、解析部品に渡す形（新しい順）にする */
 export function toGameHistory(
     records: PersonalRecord[],
     childId: string,
-    filter: KindFilter,
 ): PlayerGameRecord[] {
     return records
-        .filter(r => r.childId === childId && (filter === 'all' || r.kind === filter))
+        .filter(r => r.childId === childId)
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
 
@@ -48,17 +40,17 @@ interface PersonalHomeProps {
 
 export function PersonalHome({ onNavigate }: PersonalHomeProps) {
     const [data, setData] = useState<PersonalData>(loadPersonalData);
-    const [resuming] = useState(() => loadPersonalSession() !== null);
+    const [session, setSession] = useState(loadPersonalSession);
+    const [quitting, setQuitting] = useState(false);
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [filter, setFilter] = useState<KindFilter>('all');
     const [deleting, setDeleting] = useState<PersonalRecord | null>(null);
     const [error, setError] = useState('');
 
     const kids = useMemo(() => activeChildren(data.children), [data.children]);
     const child = kids.find(c => c.id === selectedId) ?? kids[0] ?? null;
     const history = useMemo(
-        () => (child ? toGameHistory(data.records, child.id, filter) : []),
-        [data.records, child, filter],
+        () => (child ? toGameHistory(data.records, child.id) : []),
+        [data.records, child],
     );
 
     const confirmDelete = () => {
@@ -78,9 +70,42 @@ export function PersonalHome({ onNavigate }: PersonalHomeProps) {
 
     return (
         <>
+
+            <p className="personal-text">
+                選んだ選手（1〜5人）のスタッツだけを記録して、成長の変化を見られます。チーム全員を記録するときは、ホームの「新規試合開始」を使ってください。
+            </p>
+            {session && (
+                <p className="personal-warn">
+                    途中の記録があります（{formatRecordDate(session.date)} 対 {session.opponent}・入力{session.entries.length}件）
+                </p>
+            )}
+            {/* 入口は同じ大きさの2列の格子。途中の記録がないときは「記録を始める」だけ横いっぱいにする */}
+            <div className="personal-menu">
+                <button
+                    className={`btn btn-primary personal-menu-btn${session ? '' : ' personal-menu-wide'}`}
+                    onClick={() => onNavigate('record')}
+                >
+                    {session ? '記録を再開' : '記録を始める'}
+                </button>
+                {session && (
+                    <button className="btn btn-secondary personal-menu-btn" onClick={() => setQuitting(true)}>
+                        記録をやめる
+                    </button>
+                )}
+                <button className="btn btn-secondary personal-menu-btn" onClick={() => onNavigate('import')}>
+                    {/* 「過去の試合結果から／取り込む」の切れ目で折り返す */}
+                    <span className="personal-nobr">過去の試合結果から</span><span className="personal-nobr">取り込む</span>
+                </button>
+                <button className="btn btn-secondary personal-menu-btn" onClick={() => onNavigate('children')}>
+                    選手の登録
+                </button>
+            </div>
+            <p className="personal-text text-muted">{PERSONAL_NOTICE}</p>
+            {error && <p className="personal-warn">{error}</p>}
+
             {kids.length > 1 && (
                 <fieldset className="personal-field">
-                    <legend>子ども</legend>
+                    <legend>表示する選手</legend>
                     <div className="personal-choices">
                     {kids.map(c => (
                         <label className="personal-choice" key={c.id}>
@@ -96,43 +121,14 @@ export function PersonalHome({ onNavigate }: PersonalHomeProps) {
                 </fieldset>
             )}
 
-            <div className="personal-menu">
-                <button className="btn btn-primary btn-large" onClick={() => onNavigate('record')}>
-                    {resuming ? '記録を再開' : '記録を始める'}
-                </button>
-                <button className="btn btn-secondary btn-large" onClick={() => onNavigate('import')}>
-                    チームの試合から取り込む
-                </button>
-                <button className="btn btn-secondary btn-large" onClick={() => onNavigate('children')}>
-                    子どもの管理
-                </button>
-            </div>
-            <p className="personal-text text-muted">{PERSONAL_NOTICE}</p>
-            {error && <p className="personal-warn">{error}</p>}
-
             {!child && (
                 <p className="personal-text">
-                    まず「子どもの管理」で子どもを登録してください
+                    まず「選手の登録」で選手を登録してください
                 </p>
             )}
 
             {child && (
                 <>
-                    <fieldset className="personal-field">
-                        <legend>絞り込み</legend>
-                        <div className="personal-choices">
-                        {FILTERS.map(f => (
-                            <label className="personal-choice" key={f.value}>
-                                <input
-                                    type="radio" name="personal-home-filter"
-                                    checked={filter === f.value}
-                                    onChange={() => setFilter(f.value)}
-                                />
-                                {f.label}
-                            </label>
-                        ))}
-                        </div>
-                    </fieldset>
 
                     {history.length === 0 ? (
                         <p className="personal-text">まだ記録がありません</p>
@@ -144,6 +140,9 @@ export function PersonalHome({ onNavigate }: PersonalHomeProps) {
                         </div>
                     )}
 
+                    {history.length > 0 && (
+                        <h2 className="personal-child-name">試合の記録（{history.length}試合）</h2>
+                    )}
                     {history.length > 0 && (
                         <ul className="personal-record-list">
                             {history.map(r => {
@@ -177,6 +176,20 @@ export function PersonalHome({ onNavigate }: PersonalHomeProps) {
                     note="この操作は取り消せません"
                     onConfirm={confirmDelete}
                     onCancel={() => setDeleting(null)}
+                />
+            )}
+            {quitting && (
+                <ConfirmModal
+                    title="記録をやめますか？"
+                    message="ここまでの入力は消えます。元に戻せません。"
+                    confirmLabel="やめる"
+                    cancelLabel="続ける"
+                    onConfirm={() => {
+                        clearPersonalSession();
+                        setSession(null);
+                        setQuitting(false);
+                    }}
+                    onCancel={() => setQuitting(false)}
                 />
             )}
         </>
