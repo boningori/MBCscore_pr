@@ -2,7 +2,6 @@
 //
 // 画面の中の切り替え（home / children / record / import）はローカルstateで持つ。
 // 端末の戻る操作はサブビューのときだけ useBackHandler で1段戻す。
-// 記録・取り込みのサブビューは、のちのタスクで実体に差し替える（いまは仮置き）。
 
 import { useState, useCallback } from 'react';
 import { loadMyTeams } from '../../utils/teamStorage';
@@ -15,6 +14,7 @@ import { refreshCardKeys } from '../../utils/personalImport';
 import { useBackHandler } from '../../hooks/useBackHandler';
 import { ChildManager } from './ChildManager';
 import { PersonalRecorder } from './PersonalRecorder';
+import { PersonalImport } from './PersonalImport';
 import { PERSONAL_NOTICE } from './personalNotice';
 import './Personal.css';
 
@@ -76,7 +76,7 @@ export function Personal({ onBack }: PersonalProps) {
                     <button className="btn btn-secondary" onClick={toHome}>← 戻る</button>
                     <h1>チームの試合から取り込む</h1>
                 </div>
-                <p className="personal-text">準備中です</p>
+                <PersonalImport onDone={toHome} />
             </main>
         );
     }
