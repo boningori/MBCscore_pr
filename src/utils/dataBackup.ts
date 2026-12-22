@@ -14,6 +14,8 @@ import { loadGameSession, isLiveSessionProtected } from './gameSessionStorage';
 import { recordBackup } from './lastBackupStorage';
 import { formatInputDate, formatRecordDate, recordInputDate } from './localDate';
 import { loadAllMergedPlayers } from './mergedPlayers';
+import type { PersonalData } from './personalStorage';
+import { PERSONAL_KEY, loadPersonalData, coercePersonalData } from './personalStorage';
 
 // バックアップデータのバージョン
 export const BACKUP_VERSION = '2.0';
@@ -32,6 +34,8 @@ export interface BackupData {
         hiddenPlayers?: Record<string, string[]>;
         /** 手動で統合した選手の対応表（チームID → 記録上のキー: 代表キー） */
         mergedPlayers?: Record<string, Record<string, string>>;
+        /** パーソナル（保護者が自分の子どもだけを記録する領域）。記録中セッションは含めない */
+        personal?: PersonalData;
         gameSession?: GameSession | null;
     };
 }
@@ -129,6 +133,7 @@ export function exportAllData(): BackupData {
             settings,
             hiddenPlayers,
             mergedPlayers,
+            personal: loadPersonalData(),
             gameSession,
         },
     };
@@ -1378,6 +1383,31 @@ function importFullBackup(data: BackupData): ImportResult {
                 mergedAll[teamId] = { ...(mergedAll[teamId] ?? {}), ...Object.fromEntries(pairs) };
             }
             writes.push(['minibasket-merged-players', JSON.stringify(mergedAll)]);
+        }
+
+        // パーソナルのインポート（既存データとマージ）。持たない旧バックアップでは何もしない。
+        // 子どもは id、記録は gameId + childId で重ね、同じものはバックアップ側を採る。
+        // 壊れた項目は coercePersonalData が捨てるので、捨てた件数を errors に出す
+        if (isPlainObject(data.data.personal)) {
+            const rawPersonal = data.data.personal as Record<string, unknown>;
+            const { data: incoming } = coercePersonalData(rawPersonal);
+            const rawCount =
+                (Array.isArray(rawPersonal.children) ? rawPersonal.children.length : 0) +
+                (Array.isArray(rawPersonal.records) ? rawPersonal.records.length : 0);
+            const skipped = rawCount - incoming.children.length - incoming.records.length;
+            if (skipped > 0) errors.push(`不正なパーソナル記録を${skipped}件スキップしました`);
+
+            const existing = loadPersonalData();
+            const childMap = new Map(existing.children.map(c => [c.id, c]));
+            for (const c of incoming.children) childMap.set(c.id, c);
+            const recordKey = (r: { gameId: string; childId: string }) => `${r.gameId}\u0000${r.childId}`;
+            const recordMap = new Map(existing.records.map(r => [recordKey(r), r]));
+            for (const r of incoming.records) recordMap.set(recordKey(r), r);
+            const mergedPersonal: PersonalData = {
+                children: [...childMap.values()],
+                records: [...recordMap.values()],
+            };
+            writes.push([PERSONAL_KEY, JSON.stringify(mergedPersonal)]);
         }
 
         // ここまでは何も書いていない。まとめて適用し、途中で失敗したら巻き戻す

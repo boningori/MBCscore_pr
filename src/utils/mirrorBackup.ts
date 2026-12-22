@@ -146,6 +146,8 @@ const RESTORABLE_KEYS = [
     'minibasket-saved-opponents',
     'minibasket-hidden-players',
     'minibasket-merged-players',
+    // 保護者が時間をかけて貯めた子どもの記録で、端末にしか無い
+    'minibasket-personal',
     'minibasket-app-settings',
     'mbc_gemini_api_key',
 ] as const;
