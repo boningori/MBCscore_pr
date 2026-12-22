@@ -37,7 +37,14 @@ export function Personal({ onBack }: PersonalProps) {
     const [data, setData] = useState<PersonalData>(loadInitialData);
     const [teams] = useState(loadMyTeams);
 
-    const toHome = useCallback(() => setView('home'), []);
+    // 画面を切り替えるたびに保存済みの最新を読み直す。ホーム（削除）・記録・取り込みは
+    // それぞれ自分で保存するので、マウント時の写しのままだと子どもの管理の保存で
+    // 消した記録が戻ったり、新しい記録が消えたりする。読むだけで保存はしない
+    const navigate = useCallback((next: PersonalView) => {
+        setData(loadPersonalData());
+        setView(next);
+    }, []);
+    const toHome = useCallback(() => navigate('home'), [navigate]);
     useBackHandler(view !== 'home', toHome);
 
     const handleChange = useCallback((next: PersonalData) => {
@@ -87,7 +94,7 @@ export function Personal({ onBack }: PersonalProps) {
                 <button className="btn btn-secondary" onClick={onBack}>← ホーム</button>
                 <h1>👦 パーソナル</h1>
             </div>
-            <PersonalHome onNavigate={setView} />
+            <PersonalHome onNavigate={navigate} />
         </main>
     );
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act, within } from '@testing-library/react';
 import { Personal } from './Personal';
 import { closeTopModal } from '../Modal/modalStack';
 import { PERSONAL_KEY } from '../../utils/personalStorage';
@@ -85,4 +85,52 @@ describe('Personal: 入口', () => {
         fireEvent.click(screen.getByRole('button', { name: /ホーム/ }));
         expect(onBack).toHaveBeenCalled();
     });
+
+describe('Personal: 保存の食い違い', () => {
+    const child = { id: 'c1', name: '太郎', number: 4, links: [] };
+    const mk = (gameId: string, opponent: string, date = new Date(2026, 5, 1).toISOString()) => ({
+        gameId, date, opponent,
+        stats: { points: 2 }, result: 'win', teamScore: 30, opponentScore: 20,
+        quartersPlayed: 4, fouls: 0, fouledOut: false,
+        childId: 'c1', kind: 'practice', source: 'personal',
+    });
+    const stored = () => JSON.parse(localStorage.getItem(PERSONAL_KEY)!);
+
+    const addChild = () => {
+        fireEvent.click(screen.getByRole('button', { name: /子どもの管理/ }));
+        fireEvent.click(screen.getByRole('button', { name: '子どもを追加' }));
+        fireEvent.click(screen.getByRole('button', { name: /鈴木花子/ }));
+    };
+
+    it('ホームで削除した記録が、子どもの管理の保存で戻らない', () => {
+        localStorage.setItem(PERSONAL_KEY, JSON.stringify({ children: [child], records: [mk('g1', '消す相手'), mk('g2', '残す相手')] }));
+        render(<Personal onBack={vi.fn()} />);
+        fireEvent.click(screen.getByRole('button', { name: /消す相手.*削除/ }));
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '削除する' }));
+        addChild();
+        expect(stored().children).toHaveLength(2);
+        expect(stored().records.map((r: { gameId: string }) => r.gameId)).toEqual(['g2']);
+    });
+
+    it('マウント後に別画面が保存した記録が、子どもの管理の保存で消えない', () => {
+        localStorage.setItem(PERSONAL_KEY, JSON.stringify({ children: [child], records: [] }));
+        render(<Personal onBack={vi.fn()} />);
+        fireEvent.click(screen.getByRole('button', { name: /記録を始める/ }));
+        // 記録画面での保存を模す
+        localStorage.setItem(PERSONAL_KEY, JSON.stringify({ children: [child], records: [mk('g9', '新しい相手')] }));
+        fireEvent.click(screen.getByRole('button', { name: /戻る/ }));
+        addChild();
+        expect(stored().children).toHaveLength(2);
+        expect(stored().records.map((r: { gameId: string }) => r.gameId)).toEqual(['g9']);
+    });
+
+    it('同じ日付・相手の記録は、押した1件だけ消える', () => {
+        localStorage.setItem(PERSONAL_KEY, JSON.stringify({ children: [child], records: [mk('g1', '同じ相手'), mk('g2', '同じ相手')] }));
+        render(<Personal onBack={vi.fn()} />);
+        fireEvent.click(screen.getAllByRole('button', { name: /同じ相手.*削除/ })[0]);
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '削除する' }));
+        expect(stored().records).toHaveLength(1);
+        expect(screen.getAllByRole('button', { name: /同じ相手.*削除/ })).toHaveLength(1);
+    });
+});
 });
