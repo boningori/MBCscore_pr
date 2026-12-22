@@ -71,3 +71,34 @@
     min-height: 0;
     overflow: visible;
 }
+
+/* 成長の3部品（.player-stats-container の中で動く）。
+   .player-stats-container は画面全体を想定した高さ・背景・余白・横の上限を持つので、
+   パーソナルの1ブロックとして置けるよう打ち消す */
+.personal-container .personal-stats {
+    min-height: 0;
+    background: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+}
+
+.personal-container .personal-record-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.personal-container .personal-record-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color, rgba(128, 128, 128, 0.3));
+}
+
+.personal-container .personal-record-row > span:first-child {
+    flex: 1 1 auto;
+}

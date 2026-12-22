@@ -15,7 +15,7 @@ import { useBackHandler } from '../../hooks/useBackHandler';
 import { ChildManager } from './ChildManager';
 import { PersonalRecorder } from './PersonalRecorder';
 import { PersonalImport } from './PersonalImport';
-import { PERSONAL_NOTICE } from './personalNotice';
+import { PersonalHome } from './PersonalHome';
 import './Personal.css';
 
 export type PersonalView = 'home' | 'children' | 'record' | 'import';
@@ -87,20 +87,7 @@ export function Personal({ onBack }: PersonalProps) {
                 <button className="btn btn-secondary" onClick={onBack}>← ホーム</button>
                 <h1>👦 パーソナル</h1>
             </div>
-            <div className="personal-menu">
-                <button className="btn btn-primary btn-large" onClick={() => setView('record')}>
-                    記録を始める
-                </button>
-                <button className="btn btn-secondary btn-large" onClick={() => setView('import')}>
-                    チームの試合から取り込む
-                </button>
-                <button className="btn btn-secondary btn-large" onClick={() => setView('children')}>
-                    子どもの管理
-                </button>
-            </div>
-            <p className="personal-text text-muted">
-                {PERSONAL_NOTICE}
-            </p>
+            <PersonalHome onNavigate={setView} />
         </main>
     );
 }
