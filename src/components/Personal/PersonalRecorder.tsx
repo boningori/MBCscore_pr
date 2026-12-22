@@ -13,6 +13,7 @@ import { actionLabel } from '../../utils/actionLabels';
 import { todayInputDate } from '../../utils/localDate';
 import {
     loadPersonalData,
+    activeChildren,
     savePersonalData,
     loadPersonalSession,
     savePersonalSession,
@@ -45,6 +46,13 @@ function parseIntIn(text: string, max: number): number | null {
     if (!/^\d+$/.test(text.trim())) return null;
     const n = Number(text);
     return n >= 0 && n <= max ? n : null;
+}
+
+/** 記録した動きの表示名（本体の actionLabel に合わせる） */
+function entryLabel(action: PersonalActionType): string {
+    if (action === '2P' || action === '3P' || action === 'FT') return actionLabel('SCORE', action);
+    if (action === 'FOUL') return actionLabel('FOUL', '');
+    return actionLabel('STAT', action);
 }
 
 export function PersonalRecorder({ onDone, onRecordingChange }: PersonalRecorderProps) {
@@ -122,12 +130,14 @@ export function PersonalRecorder({ onDone, onRecordingChange }: PersonalRecorder
         onDone();
     };
 
+    const lastEntry = session?.entries[session.entries.length - 1] ?? null;
+
     // ---- 開始フォーム ----
     if (!session) {
         return (
             <div className="personal-form">
                 <p className="personal-text text-muted">{PERSONAL_NOTICE}</p>
-                {data.children.length === 0 ? (
+                {activeChildren(data.children).length === 0 ? (
                     <p className="personal-text">先に「子どもの管理」で子どもを登録してください</p>
                 ) : (
                     <>
@@ -168,7 +178,7 @@ export function PersonalRecorder({ onDone, onRecordingChange }: PersonalRecorder
                         <fieldset className="personal-field">
                             <legend>出る子ども</legend>
                             <div className="personal-choices">
-                            {data.children.map(c => (
+                            {activeChildren(data.children).map(c => (
                                 <label className="personal-choice" key={c.id}>
                                     <input
                                         type="checkbox"
@@ -183,7 +193,7 @@ export function PersonalRecorder({ onDone, onRecordingChange }: PersonalRecorder
                         </fieldset>
                         <button
                             className="btn btn-primary btn-large"
-                            disabled={picked.length === 0}
+                            disabled={picked.length === 0 || !date}
                             onClick={start}
                         >
                             記録を始める
@@ -315,11 +325,17 @@ export function PersonalRecorder({ onDone, onRecordingChange }: PersonalRecorder
                     const reb = stats.offensiveRebounds + stats.defensiveRebounds;
                     return (
                         <p key={c.id} className="personal-text">
-                            {c.name} 得点{stats.points} リバウンド{reb} ファウル{fouls}
+                            {c.name} 得点{stats.points} リバウンド{reb} アシスト{stats.assists} スティール{stats.steals} ブロック{stats.blocks} TO{stats.turnovers} ファウル{fouls}
                         </p>
                     );
                 })}
             </div>
+
+            {lastEntry && (
+                <p className="personal-text text-muted">
+                    直前：{entryLabel(lastEntry.action)}（{children.find(c => c.id === lastEntry.childId)?.name ?? ''}）
+                </p>
+            )}
 
             <div className="personal-actions">
                 <button

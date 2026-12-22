@@ -44,14 +44,21 @@ export function Personal({ onBack }: PersonalProps) {
     const navigate = useCallback((next: PersonalView) => {
         setData(loadPersonalData());
         setRecording(false);
+        setSaveError('');
         setView(next);
     }, []);
     const toHome = useCallback(() => navigate('home'), [navigate]);
     useBackHandler(view !== 'home', toHome);
 
+    const [saveError, setSaveError] = useState('');
     const handleChange = useCallback((next: PersonalData) => {
+        // 保存できなかったら画面も変えない（見えているものと保存済みをずらさない）
+        if (!savePersonalData(next)) {
+            setSaveError('保存できませんでした。端末の空き容量などを確認して、もう一度お試しください');
+            return;
+        }
+        setSaveError('');
         setData(next);
-        savePersonalData(next);
     }, []);
 
     if (view === 'children') {
@@ -61,6 +68,7 @@ export function Personal({ onBack }: PersonalProps) {
                     <button className="btn btn-secondary" onClick={toHome}>← 戻る</button>
                     <h1>子どもの管理</h1>
                 </div>
+                {saveError && <p className="personal-warn" role="alert">{saveError}</p>}
                 <ChildManager data={data} teams={teams} onChange={handleChange} />
             </main>
         );

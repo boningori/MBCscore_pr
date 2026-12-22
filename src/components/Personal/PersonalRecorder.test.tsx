@@ -42,6 +42,25 @@ describe('PersonalRecorder: 開始フォーム', () => {
         expect(screen.getByText('パーソナルで記録した試合は、チーム全体の解析には反映されません')).toBeTruthy();
     });
 
+    it('外した子は出る子どもの選択に出ない', () => {
+        localStorage.setItem(PERSONAL_KEY, JSON.stringify({
+            children: [{ ...child('c1', '太郎', 4), archived: true }, child('c2', '花子', 5)],
+            records: [],
+        }));
+        render(<PersonalRecorder onDone={vi.fn()} />);
+        expect(screen.queryByRole('checkbox', { name: /太郎/ })).toBeNull();
+        expect(screen.getByRole('checkbox', { name: /花子/ })).toBeTruthy();
+    });
+
+    it('日付が空だと開始できない', () => {
+        render(<PersonalRecorder onDone={vi.fn()} />);
+        fireEvent.click(screen.getByRole('checkbox', { name: /太郎/ }));
+        const start = screen.getByRole('button', { name: '記録を始める' }) as HTMLButtonElement;
+        expect(start.disabled).toBe(false);
+        fireEvent.change(screen.getByLabelText('日付'), { target: { value: '' } });
+        expect(start.disabled).toBe(true);
+    });
+
     it('子どもを選ばないと開始できない', () => {
         render(<PersonalRecorder onDone={vi.fn()} />);
         const start = screen.getByRole('button', { name: '記録を始める' }) as HTMLButtonElement;
@@ -70,6 +89,20 @@ describe('PersonalRecorder: 記録', () => {
         expect(screen.getByText(/太郎.*得点2/)).toBeTruthy();
         expect(screen.getByText(/花子.*得点0/)).toBeTruthy();
         expect(loadPersonalSession()?.entries).toHaveLength(1);
+    });
+
+    it('子どもが1人でアシストを押すと、集計行のアシストが1になり、直前の表示が出る。1つ戻すで消える', () => {
+        seedChildren(child('c1', '太郎', 4));
+        render(<PersonalRecorder onDone={vi.fn()} />);
+        startWith(['太郎']);
+        expect(screen.queryByText(/直前/)).toBeNull();
+        expect(screen.getByText(/アシスト0/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: /AST/ }));
+        expect(screen.getByText(/アシスト1/)).toBeTruthy();
+        expect(screen.getByText(/直前：アシスト（太郎）/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: '1つ戻す' }));
+        expect(screen.getByText(/アシスト0/)).toBeTruthy();
+        expect(screen.queryByText(/直前/)).toBeNull();
     });
 
     it('子どもが1人なら、アクションだけで記録される', () => {

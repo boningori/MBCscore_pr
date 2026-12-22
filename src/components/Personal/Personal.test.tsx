@@ -159,4 +159,46 @@ describe('Personal: 保存の食い違い', () => {
         expect(screen.getAllByRole('button', { name: /同じ相手.*削除/ })).toHaveLength(1);
     });
 });
+
+describe('Personal: 外した子の記録', () => {
+    const child = { id: 'c1', name: '太郎', number: 4, links: [{ teamId: 't1', cardKey: null, rosterName: '山田太郎', rosterNumber: 4 }] };
+    const rec = {
+        gameId: 'g1', date: new Date(2026, 5, 1).toISOString(), opponent: '残る相手',
+        stats: { points: 2 }, result: 'win', teamScore: 30, opponentScore: 20,
+        quartersPlayed: 4, fouls: 0, fouledOut: false,
+        childId: 'c1', kind: 'practice', source: 'personal',
+    };
+
+    it('記録は残すで外すとホームから消え、戻すと同じ子の記録が再び出る', () => {
+        localStorage.setItem(PERSONAL_KEY, JSON.stringify({ children: [child], records: [rec] }));
+        render(<Personal onBack={vi.fn()} />);
+        expect(screen.getByText(/残る相手/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: /子どもの管理/ }));
+        fireEvent.click(screen.getByRole('button', { name: '外す' }));
+        fireEvent.click(screen.getByRole('button', { name: '記録は残す' }));
+        fireEvent.click(screen.getByRole('button', { name: /戻る/ }));
+        expect(screen.queryByText(/残る相手/)).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /子どもの管理/ }));
+        fireEvent.click(screen.getByRole('button', { name: /戻す/ }));
+        fireEvent.click(screen.getByRole('button', { name: /戻る/ }));
+        expect(screen.getByText(/残る相手/)).toBeTruthy();
+    });
+});
+
+describe('Personal: 子どもの管理の保存失敗', () => {
+    it('保存できなかったときは画面を変えず、alert で知らせる', () => {
+        const realSet = Storage.prototype.setItem;
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+            if (k === PERSONAL_KEY) throw new Error('quota');
+            return realSet.call(this, k, v);
+        });
+        render(<Personal onBack={vi.fn()} />);
+        fireEvent.click(screen.getByRole('button', { name: /子どもの管理/ }));
+        fireEvent.click(screen.getByRole('button', { name: '子どもを追加' }));
+        fireEvent.click(screen.getByRole('button', { name: /鈴木花子/ }));
+        expect(screen.getByRole('alert').textContent).toContain('保存できませんでした');
+        expect(screen.queryByRole('button', { name: /^外す$/ })).toBeNull();
+        vi.restoreAllMocks();
+    });
+});
 });
