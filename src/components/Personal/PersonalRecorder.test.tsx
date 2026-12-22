@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { PersonalRecorder } from './PersonalRecorder';
+
+// スマホ幅（375px）では本体は 'simple' を返す。パーソナルは幅に関係なく全ボタンを出す
+vi.mock('../../hooks/useGameMode', () => ({
+    useGameMode: () => ({ gameMode: 'simple', setGameMode: () => {} }),
+}));
 import {
     PERSONAL_KEY, PERSONAL_SESSION_KEY, loadPersonalSession, loadPersonalData,
 } from '../../utils/personalStorage';
@@ -174,5 +179,28 @@ describe('PersonalRecorder: 終了とやめる', () => {
         fireEvent.click(screen.getByRole('button', { name: 'やめる' }));
         expect(localStorage.getItem(PERSONAL_SESSION_KEY)).toBeNull();
         expect(onDone).toHaveBeenCalled();
+    });
+});
+
+describe('PersonalRecorder: スマホ幅でも全スタッツのボタンが出る', () => {
+    it('リバウンド（OR/DR）・アシストのボタンがある', () => {
+        seedChildren(child('c1', '太郎', 4));
+        render(<PersonalRecorder onDone={vi.fn()} />);
+        startWith(['太郎']);
+        expect(screen.getByRole('button', { name: /OR/ })).toBeTruthy();
+        expect(screen.getByRole('button', { name: /DR/ })).toBeTruthy();
+        expect(screen.getByRole('button', { name: /AST/ })).toBeTruthy();
+        expect(screen.getByRole('button', { name: /STL/ })).toBeTruthy();
+        expect(screen.getByRole('button', { name: /BLK/ })).toBeTruthy();
+    });
+
+    it('アシストを押すと、その子のアシストが1件記録される', () => {
+        seedChildren(child('c1', '太郎', 4));
+        render(<PersonalRecorder onDone={vi.fn()} />);
+        startWith(['太郎']);
+        fireEvent.click(screen.getByRole('button', { name: /AST/ }));
+        const entries = loadPersonalSession()?.entries ?? [];
+        expect(entries).toHaveLength(1);
+        expect(entries[0]).toMatchObject({ childId: 'c1', action: 'AST' });
     });
 });

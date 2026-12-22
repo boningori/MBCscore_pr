@@ -36,12 +36,14 @@ export function Personal({ onBack }: PersonalProps) {
     const [view, setView] = useState<PersonalView>('home');
     const [data, setData] = useState<PersonalData>(loadInitialData);
     const [teams] = useState(loadMyTeams);
+    const [recording, setRecording] = useState(false);
 
     // 画面を切り替えるたびに保存済みの最新を読み直す。ホーム（削除）・記録・取り込みは
     // それぞれ自分で保存するので、マウント時の写しのままだと子どもの管理の保存で
     // 消した記録が戻ったり、新しい記録が消えたりする。読むだけで保存はしない
     const navigate = useCallback((next: PersonalView) => {
         setData(loadPersonalData());
+        setRecording(false);
         setView(next);
     }, []);
     const toHome = useCallback(() => navigate('home'), [navigate]);
@@ -69,9 +71,9 @@ export function Personal({ onBack }: PersonalProps) {
             <main className="personal-container">
                 <div className="personal-header">
                     <button className="btn btn-secondary" onClick={toHome}>← 戻る</button>
-                    <h1>記録を始める</h1>
+                    <h1>{recording ? '記録中' : '記録を始める'}</h1>
                 </div>
-                <PersonalRecorder onDone={toHome} />
+                <PersonalRecorder onDone={toHome} onRecordingChange={setRecording} />
             </main>
         );
     }

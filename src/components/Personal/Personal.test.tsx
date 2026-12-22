@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, act, within } from '@testing-library/react';
 import { Personal } from './Personal';
 import { closeTopModal } from '../Modal/modalStack';
-import { PERSONAL_KEY } from '../../utils/personalStorage';
+import { PERSONAL_KEY, PERSONAL_SESSION_KEY } from '../../utils/personalStorage';
 
 const team = {
     id: 't1', name: 'レッドミニバス', coachName: '', assistantCoachName: '',
@@ -85,6 +85,32 @@ describe('Personal: 入口', () => {
         fireEvent.click(screen.getByRole('button', { name: /ホーム/ }));
         expect(onBack).toHaveBeenCalled();
     });
+
+describe('Personal: 記録画面の見出し', () => {
+    const child = { id: 'c1', name: '太郎', number: 4, links: [] };
+    beforeEach(() => {
+        localStorage.setItem(PERSONAL_KEY, JSON.stringify({ children: [child], records: [] }));
+    });
+
+    it('開始前は「記録を始める」、始めると「記録中」になる', () => {
+        render(<Personal onBack={vi.fn()} />);
+        fireEvent.click(screen.getByRole('button', { name: /記録を始める/ }));
+        expect(screen.getByRole('heading', { name: '記録を始める' })).toBeTruthy();
+        fireEvent.click(screen.getByRole('checkbox', { name: /太郎/ }));
+        fireEvent.click(screen.getByRole('button', { name: '記録を始める' }));
+        expect(screen.getByRole('heading', { name: '記録中' })).toBeTruthy();
+    });
+
+    it('記録を再開したときは「記録中」と出る', () => {
+        localStorage.setItem(PERSONAL_SESSION_KEY, JSON.stringify({
+            gameId: 'pgame_1', date: '2026-12-22', opponent: '相手', kind: 'practice',
+            childIds: ['c1'], entries: [],
+        }));
+        render(<Personal onBack={vi.fn()} />);
+        fireEvent.click(screen.getByRole('button', { name: /記録を再開/ }));
+        expect(screen.getByRole('heading', { name: '記録中' })).toBeTruthy();
+    });
+});
 
 describe('Personal: 保存の食い違い', () => {
     const child = { id: 'c1', name: '太郎', number: 4, links: [] };

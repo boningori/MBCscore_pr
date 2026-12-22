@@ -93,8 +93,9 @@ export function PersonalImport({ onDone }: PersonalImportProps) {
             {data.children.length > 1 && (
                 <fieldset className="personal-field">
                     <legend>子ども</legend>
+                    <div className="personal-choices">
                     {data.children.map(c => (
-                        <label key={c.id}>
+                        <label className="personal-choice" key={c.id}>
                             <input
                                 type="radio" name="personal-import-child"
                                 checked={c.id === childId}
@@ -103,6 +104,7 @@ export function PersonalImport({ onDone }: PersonalImportProps) {
                             {formatPlayerNumber(c.number)} {c.name}
                         </label>
                     ))}
+                    </div>
                 </fieldset>
             )}
 
@@ -127,7 +129,7 @@ export function PersonalImport({ onDone }: PersonalImportProps) {
                     {candidates.map(c => {
                         const key = rowKey(c.teamId, c.record.gameId);
                         return (
-                            <label key={key}>
+                            <label key={key} className="personal-choice personal-choice-wide">
                                 <input
                                     type="checkbox"
                                     disabled={c.alreadyImported}
@@ -143,7 +145,8 @@ export function PersonalImport({ onDone }: PersonalImportProps) {
 
                     <fieldset className="personal-field">
                         <legend>種別</legend>
-                        <label>
+                        <div className="personal-choices">
+                        <label className="personal-choice">
                             <input
                                 type="radio" name="personal-import-kind"
                                 checked={kind === 'practice'}
@@ -151,7 +154,7 @@ export function PersonalImport({ onDone }: PersonalImportProps) {
                             />
                             練習試合
                         </label>
-                        <label>
+                        <label className="personal-choice">
                             <input
                                 type="radio" name="personal-import-kind"
                                 checked={kind === 'official'}
@@ -159,6 +162,7 @@ export function PersonalImport({ onDone }: PersonalImportProps) {
                             />
                             公式戦
                         </label>
+                        </div>
                     </fieldset>
 
                     {error && <p className="personal-warn" role="alert">{error}</p>}

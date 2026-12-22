@@ -79,8 +79,9 @@ export function PersonalHome({ onNavigate }: PersonalHomeProps) {
             {data.children.length > 1 && (
                 <fieldset className="personal-field">
                     <legend>子ども</legend>
+                    <div className="personal-choices">
                     {data.children.map(c => (
-                        <label key={c.id}>
+                        <label className="personal-choice" key={c.id}>
                             <input
                                 type="radio" name="personal-home-child"
                                 checked={c.id === child?.id}
@@ -89,6 +90,7 @@ export function PersonalHome({ onNavigate }: PersonalHomeProps) {
                             {formatPlayerNumber(c.number)} {c.name}
                         </label>
                     ))}
+                    </div>
                 </fieldset>
             )}
 
@@ -116,8 +118,9 @@ export function PersonalHome({ onNavigate }: PersonalHomeProps) {
                 <>
                     <fieldset className="personal-field">
                         <legend>絞り込み</legend>
+                        <div className="personal-choices">
                         {FILTERS.map(f => (
-                            <label key={f.value}>
+                            <label className="personal-choice" key={f.value}>
                                 <input
                                     type="radio" name="personal-home-filter"
                                     checked={filter === f.value}
@@ -126,6 +129,7 @@ export function PersonalHome({ onNavigate }: PersonalHomeProps) {
                                 {f.label}
                             </label>
                         ))}
+                        </div>
                     </fieldset>
 
                     {history.length === 0 ? (

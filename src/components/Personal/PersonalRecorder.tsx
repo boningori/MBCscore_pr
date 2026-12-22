@@ -6,10 +6,9 @@
 //
 // 端末の戻る操作は呼び出し側（Personal）が持つ。ここでは足さない。
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActionButtons } from '../ActionButtons/ActionButtons';
 import { ConfirmModal } from '../Modal/ConfirmModal';
-import { useGameMode } from '../../hooks/useGameMode';
 import { actionLabel } from '../../utils/actionLabels';
 import { todayInputDate } from '../../utils/localDate';
 import {
@@ -28,6 +27,8 @@ import { PERSONAL_NOTICE } from './personalNotice';
 
 interface PersonalRecorderProps {
     onDone: () => void;
+    /** 記録中か（セッションがあるか）が変わるたびに知らせる。見出しの出し分け用 */
+    onRecordingChange?: (recording: boolean) => void;
 }
 
 /** 記録待ちのアクション。ActionButtons の activeAction と同じ形 */
@@ -46,10 +47,11 @@ function parseIntIn(text: string, max: number): number | null {
     return n >= 0 && n <= max ? n : null;
 }
 
-export function PersonalRecorder({ onDone }: PersonalRecorderProps) {
-    const { gameMode } = useGameMode();
+export function PersonalRecorder({ onDone, onRecordingChange }: PersonalRecorderProps) {
     const [data] = useState(loadPersonalData);
     const [session, setSession] = useState<PersonalSession | null>(loadPersonalSession);
+    const recording = session !== null;
+    useEffect(() => { onRecordingChange?.(recording); }, [recording, onRecordingChange]);
 
     // 開始フォーム
     const [date, setDate] = useState(todayInputDate);
@@ -144,7 +146,8 @@ export function PersonalRecorder({ onDone }: PersonalRecorderProps) {
                         </label>
                         <fieldset className="personal-field">
                             <legend>種別</legend>
-                            <label>
+                            <div className="personal-choices">
+                            <label className="personal-choice">
                                 <input
                                     type="radio" name="personal-kind"
                                     checked={kind === 'practice'}
@@ -152,7 +155,7 @@ export function PersonalRecorder({ onDone }: PersonalRecorderProps) {
                                 />
                                 練習試合
                             </label>
-                            <label>
+                            <label className="personal-choice">
                                 <input
                                     type="radio" name="personal-kind"
                                     checked={kind === 'official'}
@@ -160,11 +163,13 @@ export function PersonalRecorder({ onDone }: PersonalRecorderProps) {
                                 />
                                 公式戦
                             </label>
+                            </div>
                         </fieldset>
                         <fieldset className="personal-field">
                             <legend>出る子ども</legend>
+                            <div className="personal-choices">
                             {data.children.map(c => (
-                                <label key={c.id}>
+                                <label className="personal-choice" key={c.id}>
                                     <input
                                         type="checkbox"
                                         checked={picked.includes(c.id)}
@@ -174,6 +179,7 @@ export function PersonalRecorder({ onDone }: PersonalRecorderProps) {
                                     {c.name}（#{c.number}）
                                 </label>
                             ))}
+                            </div>
                         </fieldset>
                         <button
                             className="btn btn-primary btn-large"
@@ -264,10 +270,13 @@ export function PersonalRecorder({ onDone }: PersonalRecorderProps) {
             <p className="personal-text text-muted">
                 {session.date} 対 {session.opponent}（{session.kind === 'official' ? '公式戦' : '練習試合'}）
             </p>
+            {/* 選手パネルが無く、成長を追うにはリバウンド・アシスト等が要るので、画面幅に関係なく
+                全ボタンを出す（本体のシンプル表示は選手パネルの場所を空けるための絞り込み）。
+                useGameMode は使わず、フル表示のクラスだけを固定で当てる */}
             {/* app-container は高さ固定・はみ出し非表示なので、ActionButtons の入れ物だけに使う。
                 子どもの選択や試合終了が見切れて押せなくならないよう、他は外に置く */}
             <div className="app-container">
-            <div className={`game-main-area ${gameMode === 'simple' ? 'simple-mode' : 'full-mode'} ${pending ? 'action-pending' : ''}`}>
+            <div className={`game-main-area full-mode ${pending ? 'action-pending' : ''}`}>
                 <div className="center-column">
                     <div className={`center-actions-area ${pending ? 'active' : ''}`}>
                         <ActionButtons
@@ -278,7 +287,7 @@ export function PersonalRecorder({ onDone }: PersonalRecorderProps) {
                             activeAction={pending}
                             activeActionLabel={pending ? actionLabel(pending.type, pending.value ?? '') : null}
                             onCancelAction={() => setPending(null)}
-                            gameMode={gameMode}
+                            gameMode="full"
                             showThreePoint
                         />
                     </div>

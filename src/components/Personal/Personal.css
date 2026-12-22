@@ -102,3 +102,125 @@
 .personal-container .personal-record-row > span:first-child {
     flex: 1 1 auto;
 }
+
+/* ---- 記録画面のボタン群 ----
+   本体の .game-main-area は3列グリッド（スマホは2列＋選手パネル前提）。パーソナルには選手パネルが
+   無いので、グリッドをやめて1列に積み、ボタン群を幅いっぱいに置く（横スクロールを出さない）。
+   横向きの低い画面用の display:contents / グリッド指定（App.css 末尾）にも勝てるよう、
+   .app-container まで含めて詳細度を上げている */
+.personal-container .personal-record .app-container .game-main-area {
+    display: block;
+    flex: none;
+    min-height: 0;
+}
+
+.personal-container .personal-record .app-container .game-main-area .center-column {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    width: 100%;
+}
+
+.personal-container .personal-record .app-container .game-main-area .center-actions-area {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    flex: none;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.personal-container .personal-record .app-container .center-actions-area .action-buttons-container {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* ---- フォーム ----
+   入力欄の見た目は本体のフォーム（MyTeamManager の .form-label / .input）に揃える。
+   そちらは画面ごとにスコープされているので、同じ変数でここに写している */
+.personal-container .personal-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+}
+
+.personal-container .personal-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* fieldset の既定の枠・余白を消す。見出し（legend）は素の文字 */
+.personal-container fieldset.personal-field {
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.personal-container fieldset.personal-field > legend {
+    padding: 0;
+    margin-bottom: var(--spacing-sm);
+    font-weight: 600;
+}
+
+.personal-container .personal-field input[type="text"],
+.personal-container .personal-field input[type="date"],
+.personal-container .personal-field input[type="number"] {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: var(--spacing-sm);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    font-size: var(--font-size-md);
+    font-weight: 400;
+}
+
+/* 選択肢は「押せるもの」なのでボタン型（角丸の面）。指で押しやすい高さにする */
+.personal-container .personal-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+}
+
+.personal-container .personal-choice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    min-height: 44px;
+    padding: 0 var(--spacing-md);
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.personal-container .personal-choice-wide {
+    display: flex;
+    width: 100%;
+}
+
+.personal-container .personal-choice:has(input:checked) {
+    border-color: var(--primary-light);
+    font-weight: 600;
+}
+
+.personal-container .personal-choice:has(input:disabled) {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.personal-container .personal-choice input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    flex: none;
+}
