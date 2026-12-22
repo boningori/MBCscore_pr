@@ -14,25 +14,15 @@ import {
     type PersonalData,
     type PersonalRecord,
 } from '../../utils/personalStorage';
-import type { PlayerGameRecord } from '../../utils/playerStatsAnalysis';
 import { formatRecordDate } from '../../utils/localDate';
 import { formatPlayerNumber } from '../../utils/playerNumber';
 import { GrowthComparison } from '../PlayerStatsAnalysis/GrowthComparison';
 import { RecentForm } from '../PlayerStatsAnalysis/RecentForm';
 import { WinLossSplit } from '../PlayerStatsAnalysis/WinLossSplit';
 import { ConfirmModal } from '../Modal/ConfirmModal';
+import { toGameHistory } from '../../utils/personalStats';
 import { PERSONAL_NOTICE } from './personalNotice';
 import type { PersonalView } from './Personal';
-
-/** 1人の子どもの記録を、解析部品に渡す形（新しい順）にする */
-export function toGameHistory(
-    records: PersonalRecord[],
-    childId: string,
-): PlayerGameRecord[] {
-    return records
-        .filter(r => r.childId === childId)
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-}
 
 interface PersonalHomeProps {
     onNavigate: (view: PersonalView) => void;

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
-import { PersonalHome, toGameHistory } from './PersonalHome';
+import { PersonalHome } from './PersonalHome';
+import { toGameHistory } from '../../utils/personalStats';
 import { createInitialStats } from '../../types/game';
 import {
     PERSONAL_KEY,

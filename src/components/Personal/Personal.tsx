@@ -37,6 +37,7 @@ export function Personal({ onBack }: PersonalProps) {
     const [data, setData] = useState<PersonalData>(loadInitialData);
     const [teams] = useState(loadMyTeams);
     const [recording, setRecording] = useState(false);
+    const [saveError, setSaveError] = useState('');
 
     // 画面を切り替えるたびに保存済みの最新を読み直す。ホーム（削除）・記録・取り込みは
     // それぞれ自分で保存するので、マウント時の写しのままだと選手の登録の保存で
@@ -50,7 +51,6 @@ export function Personal({ onBack }: PersonalProps) {
     const toHome = useCallback(() => navigate('home'), [navigate]);
     useBackHandler(view !== 'home', toHome);
 
-    const [saveError, setSaveError] = useState('');
     const handleChange = useCallback((next: PersonalData) => {
         // 保存できなかったら画面も変えない（見えているものと保存済みをずらさない）
         if (!savePersonalData(next)) {

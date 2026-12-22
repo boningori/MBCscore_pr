@@ -5,6 +5,7 @@
 
 import { createInitialStats, type PlayerStats } from '../types/game';
 import type { PersonalChild, PersonalEntry, PersonalRecord, PersonalSession } from './personalStorage';
+import type { PlayerGameRecord } from './playerStatsAnalysis';
 
 /** 5ファウルで退場（本体の fouledOut の基準に合わせる） */
 const FOUL_OUT_COUNT = 5;
@@ -78,4 +79,14 @@ export function buildPersonalRecords(
                 source: 'personal' as const,
             };
         });
+}
+
+/** 1人の選手の記録を、解析部品に渡す形（新しい順）にする */
+export function toGameHistory(
+    records: PersonalRecord[],
+    childId: string,
+): PlayerGameRecord[] {
+    return records
+        .filter(r => r.childId === childId)
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
