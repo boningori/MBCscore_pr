@@ -139,4 +139,23 @@ describe('PersonalImport', () => {
         render(<PersonalImport onDone={vi.fn()} />);
         expect(screen.getByText(/子どもが登録されていません/)).toBeTruthy();
     });
+
+    it('外した子は子どもの選択に出ず、全員外していれば登録を案内する', () => {
+        seedTeams(mkTeam('t1', 'Xチーム', [{ n: 4, name: '太郎' }, { n: 5, name: '次郎' }]));
+        seedPersonal({
+            children: [
+                { ...child('太郎'), archived: true },
+                { id: 'c2', name: '次郎', number: 5, links: [] },
+                { id: 'c3', name: '三郎', number: 6, links: [] },
+            ],
+            records: [],
+        });
+        render(<PersonalImport onDone={vi.fn()} />);
+        expect(screen.queryByRole('radio', { name: /太郎/ })).toBeNull();
+        expect(screen.getByRole('radio', { name: /次郎/ })).toBeTruthy();
+        cleanup();
+        seedPersonal({ children: [{ ...child('太郎'), archived: true }], records: [] });
+        render(<PersonalImport onDone={vi.fn()} />);
+        expect(screen.getByText(/子どもが登録されていません/)).toBeTruthy();
+    });
 });

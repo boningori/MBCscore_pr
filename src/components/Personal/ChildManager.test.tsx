@@ -85,7 +85,9 @@ describe('ChildManager', () => {
         fireEvent.click(screen.getByRole('button', { name: /外す/ }));
         fireEvent.click(screen.getByRole('button', { name: '記録は残す' }));
         const data = saved();
-        expect(data.children).toHaveLength(0);
+        // 子は消さず外した扱いにして、記録のつながりを保つ
+        expect(data.children).toHaveLength(1);
+        expect(data.children[0]).toMatchObject({ id: 'c1', archived: true });
         expect(data.records).toHaveLength(1);
     });
 
@@ -176,5 +178,71 @@ describe('ChildManager', () => {
         const add = screen.queryByRole('button', { name: /子どもを追加/ }) as HTMLButtonElement | null;
         if (add) expect(add.disabled).toBe(true);
         expect(within(document.body).queryByRole('dialog')).toBeNull();
+    });
+
+    const yamada = { id: 'c1', name: '山田太郎', number: 4, links: [{ teamId: 't1', cardKey: null, rosterName: '山田太郎', rosterNumber: 4 }] };
+
+    it('外した子は「外した子」の欄に出て、戻すと一覧に戻る', () => {
+        seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }]));
+        seedPersonal({ children: [{ ...yamada, archived: true }], records: [record('c1')] });
+        openChildren();
+        expect(screen.getByText('外した子')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /^外す$/ })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /戻す/ }));
+        expect(saved().children[0].archived).toBeFalsy();
+        expect(screen.queryByText('外した子')).toBeNull();
+        expect(screen.getByRole('button', { name: /^外す$/ })).toBeTruthy();
+    });
+
+    it('外した子がいないときは「外した子」の欄を出さない', () => {
+        seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }]));
+        seedPersonal({ children: [yamada], records: [] });
+        openChildren();
+        expect(screen.queryByText('外した子')).toBeNull();
+    });
+
+    it('外した子は上限5人に数えず、戻すと5人を超えるなら戻せない', () => {
+        const players = Array.from({ length: 6 }, (_, i) => ({ n: i + 1, name: `選手${i + 1}` }));
+        seedTeams(mkTeam('t1', 'レッド', players));
+        const kids = players.map((p, i) => ({
+            id: `c${i}`, name: p.name, number: p.n,
+            links: [{ teamId: 't1', cardKey: null, rosterName: p.name, rosterNumber: p.n }],
+        }));
+        // 5人 + 外した1人
+        seedPersonal({ children: [...kids.slice(0, 5), { ...kids[5], archived: true }], records: [] });
+        openChildren();
+        const restore = screen.getByRole('button', { name: /戻す/ }) as HTMLButtonElement;
+        expect(restore.disabled).toBe(true);
+        expect(screen.getAllByText(/5人まで/).length).toBeGreaterThan(0);
+
+        cleanup();
+        localStorage.clear();
+        seedTeams(mkTeam('t1', 'レッド', players));
+        // 4人 + 外した1人 → 追加できる（外した子は数えない）。6人目でも5人まで
+        seedPersonal({ children: [...kids.slice(0, 4), { ...kids[5], archived: true }], records: [] });
+        openChildren();
+        expect((screen.getByRole('button', { name: /子どもを追加/ }) as HTMLButtonElement).disabled).toBe(false);
+        expect((screen.getByRole('button', { name: /戻す/ }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('名簿から同じ選手を追加すると、外した子が戻って記録がつながる', () => {
+        seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }]));
+        seedPersonal({ children: [{ ...yamada, archived: true }], records: [record('c1')] });
+        openChildren();
+        fireEvent.click(screen.getByRole('button', { name: /子どもを追加/ }));
+        fireEvent.click(screen.getByRole('button', { name: /山田太郎/ }));
+        const data = saved();
+        expect(data.children).toHaveLength(1);
+        expect(data.children[0]).toMatchObject({ id: 'c1' });
+        expect(data.children[0].archived).toBeFalsy();
+        expect(data.records[0].childId).toBe('c1');
+    });
+
+    it('外した子と同じ選手は、追加の一覧で「登録済み」にならない', () => {
+        seedTeams(mkTeam('t1', 'レッド', [{ n: 4, name: '山田太郎' }]));
+        seedPersonal({ children: [{ ...yamada, archived: true }], records: [] });
+        openChildren();
+        fireEvent.click(screen.getByRole('button', { name: /子どもを追加/ }));
+        expect((screen.getByRole('button', { name: /山田太郎/ }) as HTMLButtonElement).disabled).toBe(false);
     });
 });

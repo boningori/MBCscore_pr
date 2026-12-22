@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react';
 import {
     loadPersonalData,
     loadPersonalSession,
+    activeChildren,
     savePersonalData,
     type PersonalData,
     type PersonalRecord,
@@ -53,7 +54,8 @@ export function PersonalHome({ onNavigate }: PersonalHomeProps) {
     const [deleting, setDeleting] = useState<PersonalRecord | null>(null);
     const [error, setError] = useState('');
 
-    const child = data.children.find(c => c.id === selectedId) ?? data.children[0] ?? null;
+    const kids = useMemo(() => activeChildren(data.children), [data.children]);
+    const child = kids.find(c => c.id === selectedId) ?? kids[0] ?? null;
     const history = useMemo(
         () => (child ? toGameHistory(data.records, child.id, filter) : []),
         [data.records, child, filter],
@@ -76,11 +78,11 @@ export function PersonalHome({ onNavigate }: PersonalHomeProps) {
 
     return (
         <>
-            {data.children.length > 1 && (
+            {kids.length > 1 && (
                 <fieldset className="personal-field">
                     <legend>子ども</legend>
                     <div className="personal-choices">
-                    {data.children.map(c => (
+                    {kids.map(c => (
                         <label className="personal-choice" key={c.id}>
                             <input
                                 type="radio" name="personal-home-child"

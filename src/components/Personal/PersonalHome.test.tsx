@@ -136,4 +136,18 @@ describe('PersonalHome', () => {
         fireEvent.click(screen.getByRole('button', { name: /記録を再開/ }));
         expect(onNavigate).toHaveBeenCalledWith('record');
     });
+
+    it('外した子は切り替えに出ず、全員外していれば登録を案内する', () => {
+        seed([rec({ gameId: 'g1' })], [
+            { ...children[0], archived: true } as never,
+            children[1],
+        ]);
+        render(<PersonalHome onNavigate={vi.fn()} />);
+        expect(screen.queryByRole('radio', { name: /太郎/ })).toBeNull();
+        expect(screen.queryByRole('group', { name: '子ども' })).toBeNull();
+        cleanup();
+        seed([], [{ ...children[0], archived: true } as never]);
+        render(<PersonalHome onNavigate={vi.fn()} />);
+        expect(screen.getByText(/まず「子どもの管理」で子どもを登録/)).toBeTruthy();
+    });
 });

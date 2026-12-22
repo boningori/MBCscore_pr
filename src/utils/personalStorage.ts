@@ -28,7 +28,13 @@ export interface PersonalChild {
     name: string;
     number: number;
     links: PersonalChildLink[];
+    /** 「記録は残す」で外した子。記録のつながりを保つため消さずに印を付ける（未定義＝外していない） */
+    archived?: boolean;
 }
+
+/** 外していない子 */
+export const activeChildren = (children: PersonalChild[]): PersonalChild[] =>
+    children.filter(c => !c.archived);
 
 export type PersonalGameKind = 'practice' | 'official';
 
@@ -102,12 +108,15 @@ function coerceChild(value: unknown, flag: { changed: boolean }): PersonalChild 
     const links = rawLinks.map(coerceLink).filter((l): l is PersonalChildLink => l !== null);
     if (links.length !== rawLinks.length || !Array.isArray(value.links)) flag.changed = true;
     if (typeof value.name !== 'string' || !isNum(value.number)) flag.changed = true;
-    return {
+    if (value.archived !== undefined && typeof value.archived !== 'boolean') flag.changed = true;
+    const child: PersonalChild = {
         id: value.id,
         name: typeof value.name === 'string' ? value.name : '',
         number: isNum(value.number) ? value.number : 0,
         links,
     };
+    if (typeof value.archived === 'boolean') child.archived = value.archived;
+    return child;
 }
 
 function coerceRecord(value: Record<string, unknown>, flag: { changed: boolean }): PersonalRecord | null {

@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react';
 import { loadMyTeams } from '../../utils/teamStorage';
 import {
     loadPersonalData,
+    activeChildren,
     savePersonalData,
     type PersonalData,
     type PersonalGameKind,
@@ -27,13 +28,14 @@ interface PersonalImportProps {
 export function PersonalImport({ onDone }: PersonalImportProps) {
     const [data, setData] = useState<PersonalData>(loadPersonalData);
     const [teams] = useState(loadMyTeams);
-    const [childId, setChildId] = useState<string | null>(data.children[0]?.id ?? null);
+    const kids = useMemo(() => activeChildren(data.children), [data.children]);
+    const [childId, setChildId] = useState<string | null>(() => activeChildren(data.children)[0]?.id ?? null);
     const [kind, setKind] = useState<PersonalGameKind>('official');
     const [picked, setPicked] = useState<string[]>([]);
     const [error, setError] = useState('');
     const [doneCount, setDoneCount] = useState<number | null>(null);
 
-    const child = data.children.find(c => c.id === childId) ?? null;
+    const child = kids.find(c => c.id === childId) ?? null;
 
     // 子どもの状態。つながり全体で見て、1つでも linked があれば候補を出す
     const statuses = useMemo(
@@ -48,7 +50,7 @@ export function PersonalImport({ onDone }: PersonalImportProps) {
         [child, hasLinked, teams, data.records],
     );
 
-    if (data.children.length === 0) {
+    if (kids.length === 0) {
         return (
             <div className="personal-section">
                 <p className="personal-text">
@@ -90,11 +92,11 @@ export function PersonalImport({ onDone }: PersonalImportProps) {
 
     return (
         <div className="personal-picker-list">
-            {data.children.length > 1 && (
+            {kids.length > 1 && (
                 <fieldset className="personal-field">
                     <legend>子ども</legend>
                     <div className="personal-choices">
-                    {data.children.map(c => (
+                    {kids.map(c => (
                         <label className="personal-choice" key={c.id}>
                             <input
                                 type="radio" name="personal-import-child"

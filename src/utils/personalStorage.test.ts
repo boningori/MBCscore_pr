@@ -113,4 +113,21 @@ describe('personalStorage', () => {
         expect(a).toMatch(/^child-\d+-[a-z0-9]{6}$/);
         expect(generatePersonalId('child')).not.toBe(a);
     });
+
+    it('archived は boolean だけ残し、それ以外は捨てて書き戻す', () => {
+        const raw = {
+            children: [
+                { id: 'a', name: 'A', number: 1, links: [], archived: true },
+                { id: 'b', name: 'B', number: 2, links: [], archived: 'yes' },
+                { id: 'c', name: 'C', number: 3, links: [] },
+            ],
+            records: [],
+        };
+        const { data, repaired } = coercePersonalData(raw);
+        expect(data.children[0].archived).toBe(true);
+        expect(data.children[1].archived).toBeUndefined();
+        expect(data.children[2].archived).toBeUndefined();
+        expect(repaired).toBe(true);
+        expect(coercePersonalData({ children: [{ id: 'a', name: 'A', number: 1, links: [], archived: false }], records: [] }).repaired).toBe(false);
+    });
 });
