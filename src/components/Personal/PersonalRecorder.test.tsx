@@ -76,6 +76,17 @@ describe('PersonalRecorder: 記録', () => {
         expect(loadPersonalSession()?.entries[0].action).toBe('2P');
     });
 
+    it('子ども選択と試合終了は、高さ固定の .app-container の外に置く', () => {
+        seedChildren(child('c1', '太郎', 4), child('c2', '花子', 5));
+        const { container } = render(<PersonalRecorder onDone={vi.fn()} />);
+        startWith(['太郎', '花子']);
+        pressScore('2P成功');
+        const box = container.querySelector('.app-container')!;
+        expect(box.querySelector('.action-buttons-container')).not.toBeNull();
+        expect(box.contains(screen.getByRole('button', { name: /太郎/ }))).toBe(false);
+        expect(box.contains(screen.getByRole('button', { name: '試合終了' }))).toBe(false);
+    });
+
     it('ファウルはFOULを1件足し、合計に出る', () => {
         seedChildren(child('c1', '太郎', 4));
         render(<PersonalRecorder onDone={vi.fn()} />);

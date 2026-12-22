@@ -64,3 +64,10 @@
     flex-direction: column;
     gap: 8px;
 }
+
+/* ActionButtons の入れ物（.app-container）は本体では画面高に固定。ここでは中身の高さに任せる */
+.personal-container .personal-record .app-container {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+}

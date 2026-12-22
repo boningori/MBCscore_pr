@@ -260,10 +260,13 @@ export function PersonalRecorder({ onDone }: PersonalRecorderProps) {
 
     // ---- 記録 ----
     return (
-        <div className="app-container">
+        <div className="personal-record">
             <p className="personal-text text-muted">
                 {session.date} 対 {session.opponent}（{session.kind === 'official' ? '公式戦' : '練習試合'}）
             </p>
+            {/* app-container は高さ固定・はみ出し非表示なので、ActionButtons の入れ物だけに使う。
+                子どもの選択や試合終了が見切れて押せなくならないよう、他は外に置く */}
+            <div className="app-container">
             <div className={`game-main-area ${gameMode === 'simple' ? 'simple-mode' : 'full-mode'} ${pending ? 'action-pending' : ''}`}>
                 <div className="center-column">
                     <div className={`center-actions-area ${pending ? 'active' : ''}`}>
@@ -280,6 +283,7 @@ export function PersonalRecorder({ onDone }: PersonalRecorderProps) {
                         />
                     </div>
                 </div>
+            </div>
             </div>
 
             {pendingAction && children.length > 1 && (
